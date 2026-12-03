@@ -647,7 +647,7 @@
   }
  },
  "PolarisSettingsDesktopContainerQuery": {
-  "doc_id": "29270152952674621",
+  "doc_id": "28964761583166778",
   "kind": "query",
   "variables": {
    "showSideMenu": true
@@ -679,7 +679,7 @@
   }
  },
  "PolarisShareSheetV3PostShareBarQuery": {
-  "doc_id": "38411409638474248",
+  "doc_id": "29330829959861126",
   "kind": "query",
   "variables": {
    "media_id": ""
