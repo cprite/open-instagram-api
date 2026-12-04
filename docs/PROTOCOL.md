@@ -143,6 +143,11 @@ All of these were captured from instagram.com and re-sent from a script; each wa
 
 REST writes are signed with `fb_dtsg` (the long `NA…:<n>:<ts>` variant from the page HTML) and `jazoest`.
 
+Reading your own profile fields: `GET /api/v1/accounts/edit/web_form_data/` only returns `first_name`,
+`chaining_enabled` and `gender` now — `username`, `biography` and `external_url` left it. Those live in the
+`PolarisViewer` relay payload embedded in the `www.instagram.com/accounts/edit/` page HTML, which is where
+`GET /account` reads them from.
+
 ### What a script can't do
 
 Some actions are accepted by Instagram only from its own page JavaScript. From a script they return `null`
