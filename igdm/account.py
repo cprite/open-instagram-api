@@ -1,32 +1,70 @@
 """Phase E: your own account — read the profile form, edit profile fields, switch private/public.
 
 Captured from instagram.com settings:
-  read:     GET  /api/v1/accounts/edit/web_form_data/
+  read:     GET  /accounts/edit/  (HTML; profile fields live in the embedded PolarisViewer payload)
+            GET  /api/v1/accounts/edit/web_form_data/  (first_name, chaining_enabled, gender)
   edit:     POST /api/v1/web/accounts/edit/  (form: biography, first_name, username, chaining_enabled)
   private:  useSettings2UpdateBooleanStorageMutation {storage_id: "account_privacy_setting", value, callsite}
 """
 from __future__ import annotations
 
-from .client import IGError
+import json
+import re
+
+from .client import IGError, SessionExpired
 
 EDITABLE = ("biography", "first_name", "username")
 
+# IG moved username/biography/external_url/full_name out of web_form_data and into the PolarisViewer
+# relay payload embedded in the /accounts/edit/ HTML. web_form_data now only carries first_name,
+# chaining_enabled and gender.
+_VIEWER_RX = re.compile(r'"PolarisViewer",\[\],')
+
 
 class AccountMixin:
+    def _edit_viewer(self) -> dict:
+        """Profile fields (username, biography, full_name, external_url, is_private, ...) scraped from
+        the PolarisViewer payload embedded in the /accounts/edit/ page HTML."""
+        r = self.s.get("https://www.instagram.com/accounts/edit/", timeout=30)
+        if r.status_code != 200 or "/accounts/login" in r.url:
+            raise SessionExpired(f"accounts/edit page: HTTP {r.status_code} {r.url}")
+        m = _VIEWER_RX.search(r.text)
+        if not m:
+            raise IGError("could not find profile data in accounts/edit page (IG web changed?)")
+        try:
+            obj, _ = json.JSONDecoder().raw_decode(r.text[m.end():])
+        except ValueError as e:
+            raise IGError(f"could not parse profile data from accounts/edit page: {e}")
+        return (obj.get("data") or {}) if isinstance(obj, dict) else {}
+
     def account(self):
+        v = self._edit_viewer()
         f = (self.rest("GET", "accounts/edit/web_form_data/").get("form_data")) or {}
-        keep = ("username", "first_name", "biography", "external_url", "email", "phone_number", "is_email_confirmed",
-                "is_phone_confirmed", "chaining_enabled", "gender", "trusted_username")
-        return {k: f.get(k) for k in keep if k in f}
+        out = {
+            "username": v.get("username"),
+            "first_name": f.get("first_name"),
+            "full_name": v.get("full_name"),
+            "biography": v.get("biography"),
+            "external_url": v.get("external_url"),
+            "is_private": v.get("is_private"),
+            "chaining_enabled": f.get("chaining_enabled"),
+            "gender": f.get("gender"),
+            "profile_pic_url": v.get("profile_pic_url"),
+            "pk": v.get("id"),
+            "fbid": v.get("fbid"),
+        }
+        return {k: val for k, val in out.items() if val is not None}
 
     def edit_profile(self, biography: str | None = None, first_name: str | None = None, username: str | None = None):
-        cur = (self.rest("GET", "accounts/edit/web_form_data/").get("form_data")) or {}
-        new = {"biography": cur.get("biography") or "", "first_name": cur.get("first_name") or "",
-               "username": cur.get("username") or ""}
-        for k, v in (("biography", biography), ("first_name", first_name), ("username", username)):
-            if v is not None:
-                new[k] = v
-        if cur.get("chaining_enabled", True):
+        v = self._edit_viewer()
+        f = (self.rest("GET", "accounts/edit/web_form_data/").get("form_data")) or {}
+        new = {"biography": v.get("biography") or "",
+               "first_name": f.get("first_name") or v.get("full_name") or "",
+               "username": v.get("username") or ""}
+        for k, val in (("biography", biography), ("first_name", first_name), ("username", username)):
+            if val is not None:
+                new[k] = val
+        if f.get("chaining_enabled", True):
             new["chaining_enabled"] = "on"
         j = self.rest("POST", "web/accounts/edit/", data=new, write=True)
         if j.get("status") not in (None, "ok"):
