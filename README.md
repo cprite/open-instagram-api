@@ -113,6 +113,7 @@ npx skills add cprite/open-instagram-api                                     # a
 
 - `examples/reel_autoreply.py` auto-replies to reels while you're busy, about a second after they arrive.
 - `examples/gpt_command.py`: write `/gpt <question>` in any chat and a short answer from [Codex](https://github.com/openai/codex) appears there. It sees the recent chat and searches the web when needed.
+- `examples/traffic_light_pfp.py` turns your profile photo red while you're busy, yellow in between and green when you're free, on a schedule. It can make the three colour versions from your current photo.
 
 ## License
 

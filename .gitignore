@@ -16,3 +16,7 @@ __pycache__/
 *.pyc
 node_modules/
 *.log
+traffic_light/
+traffic_light.json
+traffic_light_state.json
+traffic_light.log
