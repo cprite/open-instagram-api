@@ -129,6 +129,11 @@ Then add it to your MCP app's config:
 
 It reads the token from `api_token` in the repository folder. `IGDM_API` and `IGDM_TOKEN` override the address and token.
 
+[![Open Instagram API MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/cprite/open-instagram-api/badges/card.svg)](https://glama.ai/mcp/servers/cprite/open-instagram-api)
+
+The server is also listed on [Glama](https://glama.ai/mcp/servers/cprite/open-instagram-api), where you can browse its tools,
+see its quality score and try it in the [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
+
 ## Examples
 
 - `examples/reel_autoreply.py` auto-replies to reels while you're busy, about a second after they arrive.
