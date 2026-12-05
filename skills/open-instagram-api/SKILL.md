@@ -74,6 +74,13 @@ Add `?raw=1` to get Instagram's response untouched.
 - `POST /media/{code}/comments {"text"}`
 - `POST /media/{code}/share {"thread_id"}`
 
+**Profile**
+```bash
+curl -s -H "$AUTH" -X PATCH -H 'Content-Type: application/json' -d '{"biography":"..."}' "$API/account"
+curl -s -H "$AUTH" -X PUT -F file=@avatar.jpg "$API/account/photo"   # profile photo, cropped to a square
+curl -s -H "$AUTH" -X DELETE "$API/account/photo"                     # back to no photo
+```
+
 The full route list is in the repository README.
 
 ## Rules for agents

@@ -140,6 +140,8 @@ All of these were captured from instagram.com and re-sent from a script; each wa
 | older messages | `IGDMessageListOffMsysQuery` | `id` (thread_fbid), `after` (cursor), `first` |
 | edit profile | REST `POST /api/v1/web/accounts/edit/` (form) | `biography`, `first_name`, `username`, `chaining_enabled` |
 | private / public | `useSettings2UpdateBooleanStorageMutation` | `storage_id: "account_privacy_setting"`, `value`, `callsite` |
+| profile photo | `POST /rupload_igphoto/fb_uploader_<upload_id>` (square JPEG, no `share_type`), then `PolarisUserActionSetProfilePicMutation` | `upload_id`; result `xig_web_set_profile_picture.user` (may still show the old photo) |
+| remove profile photo | `PolarisUserActionRemoveProfilePicMutation` | none; result `xig_remove_profile_picture.user` |
 
 REST writes are signed with `fb_dtsg` (the long `NA…:<n>:<ts>` variant from the page HTML) and `jazoest`.
 

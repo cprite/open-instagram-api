@@ -67,6 +67,8 @@ PATCH  /media/{shortcode}                    edit caption {"caption": "..."}
 GET    /account                              your profile settings
 PATCH  /account                              edit {"biography", "first_name", "username"}
 PUT    /account/privacy                      {"private": true}
+PUT    /account/photo                        set the profile photo (multipart: file; cropped to a square)
+DELETE /account/photo                        remove it
 ```
 
 Add `?raw=1` to read endpoints to get Instagram's response untouched.

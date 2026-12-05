@@ -1016,5 +1016,17 @@
    "storage_id": "account_privacy_setting",
    "value": false
   }
+ },
+ "PolarisUserActionSetProfilePicMutation": {
+  "doc_id": "28293585443628449",
+  "kind": "mutation",
+  "variables": {
+   "upload_id": "0"
+  }
+ },
+ "PolarisUserActionRemoveProfilePicMutation": {
+  "doc_id": "28148101748146222",
+  "kind": "mutation",
+  "variables": {}
  }
 }

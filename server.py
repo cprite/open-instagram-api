@@ -379,6 +379,19 @@ def set_privacy(body: PrivacyBody):
     return ig.set_private(body.private)
 
 
+@app.put("/account/photo", dependencies=A)
+def set_profile_photo(file: UploadFile = File(..., description="JPEG/PNG/WEBP; centre-cropped to a square")):
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / Path(file.filename or "photo.jpg").name
+        p.write_bytes(file.file.read())
+        return ig.set_profile_pic(str(p))
+
+
+@app.delete("/account/photo", dependencies=A)
+def remove_profile_photo():
+    return ig.remove_profile_pic()
+
+
 # ======================= Realtime (WebSocket gateway -> Server-Sent Events) =======================
 hub = Hub(ig)
 
