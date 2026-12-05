@@ -109,6 +109,26 @@ openclaw skills install @cprite/open-instagram-api                           # O
 npx skills add cprite/open-instagram-api                                     # any agent (skills.sh)
 ```
 
+### MCP server
+
+`mcp_server.py` gives MCP apps (Claude Desktop, Claude Code, Cursor and others) 33 tools on top of the API: chats and
+messages, waiting for new DMs in realtime, profiles, posts, comments, likes, follows, sharing and publishing. Tools that
+can't be undone are marked as destructive, so the app asks before using them. The HTTP API keeps working as before;
+the MCP server is an optional extra that calls it.
+
+```bash
+pip install -r requirements-mcp.txt
+python3 server.py                     # the API must be running
+```
+
+Then add it to your MCP app's config:
+
+```json
+{"mcpServers": {"instagram": {"command": "python3", "args": ["/path/to/open-instagram-api/mcp_server.py"]}}}
+```
+
+It reads the token from `api_token` in the repository folder. `IGDM_API` and `IGDM_TOKEN` override the address and token.
+
 ## Examples
 
 - `examples/reel_autoreply.py` auto-replies to reels while you're busy, about a second after they arrive.

@@ -81,7 +81,7 @@ curl -s -H "$AUTH" -X PUT -F file=@avatar.jpg "$API/account/photo"   # profile p
 curl -s -H "$AUTH" -X DELETE "$API/account/photo"                     # back to no photo
 ```
 
-The full route list is in the repository README.
+The full route list is in the repository README. For MCP apps there is also `mcp_server.py`, which exposes the same features as tools.
 
 ## Rules for agents
 
