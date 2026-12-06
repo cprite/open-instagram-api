@@ -1028,5 +1028,16 @@
   "doc_id": "28148101748146222",
   "kind": "mutation",
   "variables": {}
+ },
+ "PolarisSavedCollectionPageWWWQuery": {
+  "doc_id": "41095842036680926",
+  "kind": "query",
+  "variables": {
+   "after": null,
+   "collection_id": "",
+   "first": 12,
+   "__relay_internal__pv__PolarisShortDramaEnabledrelayprovider": true,
+   "__relay_internal__pv__PolarisSEOIsCrawlerrelayprovider": false
+  }
  }
 }

@@ -241,6 +241,11 @@ def saved(raw: bool = Raw):
     return ig.saved(12, raw)
 
 
+@app.get("/saved/{collection_id}", dependencies=A)
+def saved_collection(collection_id: str, cursor: str | None = Cur, raw: bool = Raw):
+    return ig.saved_collection(collection_id, cursor, 12, raw)
+
+
 # ======================= Phase C: social writes =======================
 @app.post("/media/{code}/like", dependencies=A)
 def like(code: str):

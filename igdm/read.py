@@ -333,6 +333,25 @@ class ReadMixin:
         return {"counts": j.get("counts"), "new": [story(s) for s in j.get("new_stories") or []],
                 "old": [story(s) for s in j.get("old_stories") or []]}
 
+    def saved_collection(self, collection_id: str, cursor: str | None = None, count: int = 12, raw=False):
+        """Posts in one saved collection, newest save first."""
+        d = self.op("PolarisSavedCollectionPageWWWQuery", {"collection_id": str(collection_id), "after": cursor, "first": count})
+        if raw:
+            return d
+        c = d.get("fetch__MediaCollection") or {}
+        m = c.get("media") or {}
+        kinds = {1: "photo", 2: "video", 8: "carousel"}
+        items = []
+        for e in m.get("edges") or []:
+            n = e.get("node") or {}
+            u = n.get("user") or n.get("owner") or {}
+            items.append({"pk": str(n.get("pk") or ""), "code": n.get("code"),
+                          "kind": "reel" if n.get("product_type") == "clips" else kinds.get(n.get("media_type"), n.get("media_type")),
+                          "caption": (n.get("caption") or {}).get("text"), "taken_at": n.get("taken_at"),
+                          "user": {"pk": str(u.get("pk") or u.get("id") or ""), "username": u.get("username")}})
+        pi = m.get("page_info") or {}
+        return {"name": c.get("name"), "items": items, "next_cursor": pi.get("end_cursor") if pi.get("has_next_page") else None}
+
     def saved(self, count: int = 12, raw=False):
         d = self.op("PolarisProfileSavedTabContentQuery", {"first": count})
         if raw:
