@@ -143,6 +143,7 @@ see its quality score and try it in the [MCP Inspector](https://glama.ai/mcp/ins
 - `examples/auto_chat.py`: write `/start-auto` in a chat and Codex keeps talking to that friend in your voice while you're away. It learns your style from your last 50 messages to them, replies in short bursts with a typing delay, reacts with emoji when it fits, and never commits you to plans or money. `/stop-auto`, or writing in the chat yourself, stops it.
 - `examples/traffic_light_pfp.py` turns your profile photo red while you're busy, yellow in between and green when you're free, on a schedule. It can make the three colour versions from your current photo.
 - `examples/saved_to_research.py`: save a post to a collection (say "Research") and get a short report on it: what it is, sources, whether it's worth your time. It exports the caption, video and slides, transcribes the speech, has an agent (Claude Code by default) research it and posts the answer to a Discord forum thread.
+- `examples/post_hashtags.py`: `research` counts the hashtags similar accounts use on their last posts (paced, read-only) so you can pick a fixed set; `post` adds those plus 3-4 tags Codex picks for that post as one line at the end of the caption, then publishes (or `--dry-run`).
 
 ## License
 
