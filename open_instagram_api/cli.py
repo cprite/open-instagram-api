@@ -62,6 +62,8 @@ def _to_json(path):
 
 
 def _check(path):
+    if not Path(path).exists():
+        sys.exit(f"No cookie file at {path}. Run `open-instagram-api import-cookies <file>` first.")
     sys.argv = ["check_cookies", str(path)]
     runpy.run_module("open_instagram_api.check_cookies", run_name="__main__")
 
