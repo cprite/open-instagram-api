@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "open-instagram-api"
+version = "0.5.0"
+description = "Instagram API that works without a Business account: self-hosted HTTP API + MCP server for your personal account."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+keywords = ["instagram", "mcp", "instagram-api", "instagram-dm", "personal-account"]
+dependencies = [
+    "requests>=2.31",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "pydantic>=2",
+    "python-multipart>=0.0.9",
+    "Pillow>=10",
+    "websockets>=12",
+    "mcp>=1.10,<2",
+]
+
+[project.urls]
+Homepage = "https://github.com/cprite/open-instagram-api"
+
+[project.scripts]
+open-instagram-api = "open_instagram_api.cli:api"
+open-instagram-mcp = "open_instagram_api.cli:mcp"
+
+[tool.hatch.build.targets.wheel]
+packages = ["igdm", "open_instagram_api"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"server.py" = "open_instagram_api/server.py"
+"mcp_server.py" = "open_instagram_api/mcp_server.py"
+"check_cookies.py" = "open_instagram_api/check_cookies.py"
+"ops_catalog.json" = "open_instagram_api/ops_catalog.json"
+"doc_ids.json" = "open_instagram_api/doc_ids.json"

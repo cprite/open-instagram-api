@@ -15,10 +15,13 @@ os.environ["IGDM_HOME"] = d
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from igdm.instagram import Instagram
 ig = Instagram()
-r = ig.s.get("https://www.instagram.com/api/v1/accounts/edit/web_form_data/",
-             headers={"X-IG-App-ID": "936619743392459", "X-Requested-With": "XMLHttpRequest"}, timeout=30, allow_redirects=False)
+try:
+    name = ig.account().get("username")         # web_form_data now answers with an HTML page even when logged in
+except Exception as e:
+    name = None
+    err = f"{type(e).__name__}: {str(e)[:120]}"
 shutil.rmtree(d)
-if r.ok and "json" in r.headers.get("content-type", ""):
-    print("OK, logs in as @" + r.json()["form_data"]["username"])
+if name:
+    print("OK, logs in as @" + name)
 else:
-    sys.exit(f"session not valid on Instagram (HTTP {r.status_code}) — re-export while logged in")
+    sys.exit(f"session not valid on Instagram ({err}) — re-export while logged in")

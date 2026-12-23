@@ -14,7 +14,7 @@ from igdm.instagram import Instagram, IGError
 from igdm.realtime import Hub
 
 HOME = Path(__file__).resolve().parent
-TOKEN_FILE = HOME / "api_token"
+TOKEN_FILE = Path(os.environ.get("IGDM_TOKEN_FILE") or HOME / "api_token")
 if not TOKEN_FILE.exists():
     TOKEN_FILE.write_text(secrets.token_urlsafe(32))
     os.chmod(TOKEN_FILE, 0o600)

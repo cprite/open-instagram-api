@@ -135,23 +135,33 @@ npx skills add cprite/open-instagram-api                                     # a
 
 ### MCP server
 
-`mcp_server.py` gives MCP apps (Claude Desktop, Claude Code, Cursor and others) 33 tools on top of the API: chats and
-messages, waiting for new DMs in realtime, profiles, posts, comments, likes, follows, sharing and publishing. Tools that
-can't be undone are marked as destructive, so the app asks before using them. The HTTP API keeps working as before;
-the MCP server is an optional extra that calls it.
+33 tools for MCP apps (Claude Desktop, Claude Code, Cursor and others): chats and messages, waiting for new DMs in
+realtime, profiles, posts, comments, likes, follows, sharing and publishing. Tools that can't be undone are marked as
+destructive, so the app asks before using them.
+
+Two commands, nothing to clone (needs [uv](https://docs.astral.sh/uv/)):
 
 ```bash
-pip install -r requirements-mcp.txt
-python3 server.py                     # the API must be running
+# 1. store your instagram.com cookies (a JSON export or cookies.txt); prints which account they log in as
+uvx --from git+https://github.com/cprite/open-instagram-api open-instagram-api import-cookies ~/Downloads/cookies.json
+
+# 2. add it to Claude Code
+claude mcp add instagram -- uvx --from git+https://github.com/cprite/open-instagram-api open-instagram-mcp
 ```
 
-Then add it to your MCP app's config:
+For Claude Desktop, Cursor and other apps, add this to the MCP config:
 
 ```json
-{"mcpServers": {"instagram": {"command": "python3", "args": ["/path/to/open-instagram-api/mcp_server.py"]}}}
+{"mcpServers": {"instagram": {"command": "uvx",
+  "args": ["--from", "git+https://github.com/cprite/open-instagram-api", "open-instagram-mcp"]}}}
 ```
 
-It reads the token from `api_token` in the repository folder. `IGDM_API` and `IGDM_TOKEN` override the address and token.
+The MCP server starts the HTTP API by itself on first use and stops it when it exits. Your cookies, token and state
+are kept in `~/.open-instagram-api` (or `IGDM_HOME`). `open-instagram-api` on its own runs just the HTTP API.
+
+From a git checkout it works as before: run `python3 server.py`, then point the app at
+`python3 /path/to/open-instagram-api/mcp_server.py` (`pip install -r requirements-mcp.txt` first).
+`IGDM_API` and `IGDM_TOKEN` override the address and token; `IGDM_AUTOSTART=0` turns off starting the API.
 
 [![Open Instagram API MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/cprite/open-instagram-api/badges/card.svg)](https://glama.ai/mcp/servers/cprite/open-instagram-api)
 
