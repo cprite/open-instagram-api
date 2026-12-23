@@ -1,6 +1,27 @@
 # Open Instagram API
 
-A self-hosted HTTP API for Instagram, reverse-engineered from the Instagram website.
+A self-hosted HTTP API for your **personal** Instagram account. **No Business or Creator account, no Facebook Page,
+no Meta developer app and no App Review needed:** log in on instagram.com, export the cookies, and the API does what
+you can do on the website. It was reverse-engineered from the Instagram website.
+
+## Why not the official API?
+
+Meta's official Instagram API only works for Professional (Business or Creator) accounts. It needs a registered
+Meta app, and App Review before the app can use most permissions. Even then, it mostly covers your own account's
+posts and the messages your business receives.
+
+| | Official Instagram API | Open Instagram API |
+|---|---|---|
+| Account type | Business or Creator only | any account, including personal |
+| Setup | Meta developer app, Facebook Page or Instagram login, App Review | export cookies, run `server.py` |
+| Your DMs | only business inboxes | yes, with realtime (~0.5 s) |
+| Other people's profiles and posts | basic data of other Business/Creator accounts only | any public account, plus stories, followers, likers |
+| Like, follow, save | no | yes |
+| Comment | on your own posts | on any post you can see |
+| Cost | free, but tied to Meta's review rules | free, self-hosted, MIT |
+
+The trade-off: it's unofficial and uses your account's web session, so Instagram can change or block it at any time
+(see [Staying up to date](#staying-up-to-date)).
 
 > Unofficial and not affiliated with Instagram or Meta. Automating an account can get it restricted, so try it on a test account first.
 
