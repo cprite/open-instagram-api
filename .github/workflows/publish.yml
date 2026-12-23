@@ -1,0 +1,17 @@
+# Publishes to PyPI on every GitHub release, with PyPI Trusted Publishing (no token stored anywhere).
+# Bump `version` in pyproject.toml before making the release: PyPI never accepts the same version twice.
+name: publish
+on:
+  release:
+    types: [published]
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+      - run: uv publish --trusted-publishing always

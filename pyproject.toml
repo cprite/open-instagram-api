@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "open-instagram-api"
-version = "0.5.0"
+version = "0.5.1"
 description = "Instagram API that works without a Business account: self-hosted HTTP API + MCP server for your personal account."
 readme = "README.md"
 license = "MIT"

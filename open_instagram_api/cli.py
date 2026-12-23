@@ -3,7 +3,8 @@
     open-instagram-api import-cookies FILE   check an instagram.com cookie export (JSON or cookies.txt) and store it
     open-instagram-api check-cookies [FILE]  which account a cookie file logs in as (default: the stored one)
     open-instagram-api [serve]               run the HTTP API on 127.0.0.1:8765 (IGDM_PORT to change)
-    open-instagram-mcp                       run the MCP server (starts the HTTP API by itself when needed)
+    open-instagram-api mcp                   run the MCP server (starts the HTTP API by itself when needed);
+    open-instagram-mcp                       the same, as its own command
 
 Your files (cookies.json, api_token, state) live in ~/.open-instagram-api, or in IGDM_HOME if set.
 """
@@ -95,6 +96,8 @@ def api():
         return serve()
     if args[0] == "import-cookies" and len(args) == 2:
         return import_cookies(args[1])
+    if args[0] == "mcp":
+        return mcp()
     if args[0] == "check-cookies":
         _env()
         return _check(args[1] if len(args) > 1 else home() / "cookies.json")

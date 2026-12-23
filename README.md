@@ -139,22 +139,24 @@ npx skills add cprite/open-instagram-api                                     # a
 realtime, profiles, posts, comments, likes, follows, sharing and publishing. Tools that can't be undone are marked as
 destructive, so the app asks before using them.
 
-Two commands, nothing to clone (needs [uv](https://docs.astral.sh/uv/)):
+Two commands, nothing to clone (needs [uv](https://docs.astral.sh/uv/); the package is
+[on PyPI](https://pypi.org/project/open-instagram-api/)):
 
 ```bash
 # 1. store your instagram.com cookies (a JSON export or cookies.txt); prints which account they log in as
-uvx --from git+https://github.com/cprite/open-instagram-api open-instagram-api import-cookies ~/Downloads/cookies.json
+uvx open-instagram-api import-cookies ~/Downloads/cookies.json
 
 # 2. add it to Claude Code
-claude mcp add instagram -- uvx --from git+https://github.com/cprite/open-instagram-api open-instagram-mcp
+claude mcp add instagram -- uvx open-instagram-api mcp
 ```
 
 For Claude Desktop, Cursor and other apps, add this to the MCP config:
 
 ```json
-{"mcpServers": {"instagram": {"command": "uvx",
-  "args": ["--from", "git+https://github.com/cprite/open-instagram-api", "open-instagram-mcp"]}}}
+{"mcpServers": {"instagram": {"command": "uvx", "args": ["open-instagram-api", "mcp"]}}}
 ```
+
+`pip install open-instagram-api` works too and gives the same `open-instagram-api` command.
 
 The MCP server starts the HTTP API by itself on first use and stops it when it exits. Your cookies, token and state
 are kept in `~/.open-instagram-api` (or `IGDM_HOME`). `open-instagram-api` on its own runs just the HTTP API.
