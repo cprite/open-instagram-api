@@ -249,8 +249,12 @@ class ReadMixin:
 
     def media_likers(self, code: str, raw=False):
         mid = shortcode_to_pk(code) if not str(code).isdigit() else str(code)
-        j = self.rest("GET", f"media/{mid}/likers/")
-        return j if raw else {"items": [user_brief(u) for u in j.get("users") or []], "count": j.get("user_count")}
+        # REST media/<pk>/likers/ now 404s; the "liked by" dialog is GraphQL (one page, no cursor, no total)
+        d = self.op("PolarisPostLikedByListDialogQuery", {"media_id": mid})
+        if raw:
+            return d
+        items = _conn((d.get("fetch__XDTMediaDict") or {}).get("likers_connection"), user_brief)["items"]
+        return {"items": items, "count": len(items)}
 
     # ---------- feeds ----------
     def timeline(self, cursor: str | None = None, raw=False):
@@ -277,7 +281,11 @@ class ReadMixin:
         return d if raw else _conn(d.get("xdt_api__v1__clips__home__connection_v2"), lambda n: media(n.get("media") or n))
 
     def explore(self, cursor: str | None = None, raw=False):
-        j = self.rest("GET", "discover/web/explore_grid/", {"max_id": cursor} if cursor else None)
+        # discover/web/explore_grid/ now 404s; the page pages with the response's max_id, sent twice
+        p = {"is_prefetch": "false", "module": "explore_popular", "is_nonpersonalized_explore": "false"}
+        if cursor:
+            p.update(max_id=cursor, session_paging_token=cursor)
+        j = self.rest("GET", "discover/topical_explore/", p)
         if raw:
             return j
         out = []
@@ -289,7 +297,7 @@ class ReadMixin:
                     m = it.get("media") or (it.get("clips") or {}).get("items", [{}])[0].get("media") if isinstance(it, dict) else None
                     if m and m.get("code"):
                         out.append(media(m))
-        return {"items": out, "next_cursor": j.get("next_max_id") if j.get("more_available") else None}
+        return {"items": out, "next_cursor": j.get("max_id") if j.get("more_available") else None}
 
     def hashtag(self, tag: str, raw=False):
         d = self.op("PolarisKeywordSearchExplorePageRelayQuery",

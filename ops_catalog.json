@@ -477,6 +477,14 @@
    "sort_order": "popular"
   }
  },
+ "PolarisPostLikedByListDialogQuery": {
+  "doc_id": "28992206833783970",
+  "kind": "query",
+  "variables": {
+   "media_id": "",
+   "show_story_rings": true
+  }
+ },
  "PolarisPostRootQuery": {
   "doc_id": "29229609313327070",
   "kind": "query",
@@ -632,6 +640,17 @@
    "user_id": ""
   }
  },
+ "PolarisSavedCollectionPageWWWQuery": {
+  "doc_id": "41095842036680926",
+  "kind": "query",
+  "variables": {
+   "__relay_internal__pv__PolarisSEOIsCrawlerrelayprovider": false,
+   "__relay_internal__pv__PolarisShortDramaEnabledrelayprovider": true,
+   "after": null,
+   "collection_id": "",
+   "first": 12
+  }
+ },
  "PolarisSavedCollectionPickerQuery": {
   "doc_id": "29115677831365401",
   "kind": "query",
@@ -743,6 +762,18 @@
     "paginate": true
    },
    "showMutualFollowersContext": true
+  }
+ },
+ "PolarisUserActionRemoveProfilePicMutation": {
+  "doc_id": "28148101748146222",
+  "kind": "mutation",
+  "variables": {}
+ },
+ "PolarisUserActionSetProfilePicMutation": {
+  "doc_id": "28293585443628449",
+  "kind": "mutation",
+  "variables": {
+   "upload_id": ""
   }
  },
  "PolarisViewerSettingsQuery": {
@@ -1015,29 +1046,6 @@
    "callsite": "",
    "storage_id": "account_privacy_setting",
    "value": false
-  }
- },
- "PolarisUserActionSetProfilePicMutation": {
-  "doc_id": "28293585443628449",
-  "kind": "mutation",
-  "variables": {
-   "upload_id": "0"
-  }
- },
- "PolarisUserActionRemoveProfilePicMutation": {
-  "doc_id": "28148101748146222",
-  "kind": "mutation",
-  "variables": {}
- },
- "PolarisSavedCollectionPageWWWQuery": {
-  "doc_id": "41095842036680926",
-  "kind": "query",
-  "variables": {
-   "after": null,
-   "collection_id": "",
-   "first": 12,
-   "__relay_internal__pv__PolarisShortDramaEnabledrelayprovider": true,
-   "__relay_internal__pv__PolarisSEOIsCrawlerrelayprovider": false
   }
  }
 }
