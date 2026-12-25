@@ -1,5 +1,5 @@
 {
- "PolarisDirectInboxQuery": "28881837051457834",
+ "PolarisDirectInboxQuery": "30563328429957804",
  "PolarisDirectMessageRequestQuery": "30071460809109024",
  "IGDThreadDetailQuery": "40139187875726817",
  "IGDirectTextSendMutation": "28737274835943013",
@@ -7,5 +7,8 @@
  "useIGDirectAcceptMessageRequestMutation": "36571001125823973",
  "PolarisFeedTimelineRootV2Query": "29298300006530761",
  "PolarisFeedRootPaginationCachedQuery_subscribe": "30542340848699318",
- "PolarisPostLikedByListDialogQuery": "28992206833783970"
+ "PolarisPostLikedByListDialogQuery": "28992206833783970",
+ "PolarisPostCommentsContainerQuery": "40763818639930412",
+ "PolarisProfileStoryHighlightsTrayContentQuery": "29801247896135976",
+ "PolarisStoriesV3TrayContainerQuery": "29465116139805364"
 }
