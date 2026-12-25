@@ -1,0 +1,31 @@
+# Runs on every push and pull request. No Instagram account is involved: it checks that the code compiles, the
+# package builds and installs, and the MCP server starts and lists its tools. (The live endpoint check against a
+# real test account runs elsewhere, once a day.)
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Compile everything
+        run: uv run --no-project python -m compileall -q igdm open_instagram_api examples server.py mcp_server.py check_cookies.py
+      - name: Build the package
+        run: uv build
+      - name: Install the wheel and run the MCP smoke test
+        run: |
+          uv venv .ci-venv
+          uv pip install --python .ci-venv/bin/python dist/*.whl
+          .ci-venv/bin/python tests/smoke_mcp.py
+          .ci-venv/bin/open-instagram-api check-cookies 2>&1 | grep -q "No cookie file"
