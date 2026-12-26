@@ -6,6 +6,8 @@ Most Instagram APIs, including Meta's own, need a Business or Creator account, a
 app. This one works with your **personal** account: log in on instagram.com, export the cookies, and the API can do
 what you can do on the website. It's self-hosted, free, and reverse-engineered from the Instagram website.
 
+**Quick links:** [Why not the official API?](#why-not-the-official-api) · [Setup](#setup) · [Endpoints](#endpoints) · [Realtime](#realtime) · [Staying up to date](#staying-up-to-date) · [AI agents](#use-it-from-an-ai-agent) · [MCP server](#mcp-server) · [Examples](#examples) · [License](#license)
+
 ## Why not the official API?
 
 Meta's official Instagram API only works for Professional (Business or Creator) accounts. It needs a registered
@@ -27,6 +29,8 @@ The trade-off: it's unofficial and uses your account's web session, so Instagram
 
 > Unofficial and not affiliated with Instagram or Meta. Automating an account can get it restricted, so try it on a test account first.
 
+<sub>[↑ Back to top](#open-instagram-api)</sub>
+
 ## Setup
 
 1. Export your instagram.com cookies to `cookies.json` (export while logged in; keep that browser logged in).
@@ -41,6 +45,8 @@ python3 server.py
 The API runs at `http://127.0.0.1:8765`. Send the token from `api_token` as `Authorization: Bearer <token>`.
 
 The scripts in `tools/` (for capturing new requests from the website) also need `pip install -r requirements-tools.txt`.
+
+<sub>[↑ Back to top](#open-instagram-api)</sub>
 
 ## Endpoints
 
@@ -97,6 +103,8 @@ DELETE /account/photo                        remove it
 
 Add `?raw=1` to read endpoints to get Instagram's response untouched.
 
+<sub>[↑ Back to top](#open-instagram-api)</sub>
+
 ## Realtime
 
 ```
@@ -116,11 +124,15 @@ and reconnects by itself.
 messages. Instagram only accepts these from its own website code or app, not from a script. See
 [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
+<sub>[↑ Back to top](#open-instagram-api)</sub>
+
 ## Staying up to date
 
 Instagram changes its website often, and that can break endpoints. A health check runs every endpoint against a
 test account each day; when something breaks, a fix is made and pushed here, usually the same day. If an endpoint
 starts failing, pull the latest version (`git pull`) and restart the server.
+
+<sub>[↑ Back to top](#open-instagram-api)</sub>
 
 ## Use it from an AI agent
 
@@ -170,6 +182,8 @@ From a git checkout it works as before: run `python3 server.py`, then point the 
 The server is also listed on [Glama](https://glama.ai/mcp/servers/cprite/open-instagram-api), where you can browse its tools,
 see its quality score and try it in the [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
 
+<sub>[↑ Back to top](#open-instagram-api)</sub>
+
 ## Examples
 
 - `examples/reel_autoreply.py` auto-replies to reels while you're busy, about a second after they arrive.
@@ -179,6 +193,10 @@ see its quality score and try it in the [MCP Inspector](https://glama.ai/mcp/ins
 - `examples/traffic_light_pfp.py` turns your profile photo red while you're busy, yellow in between and green when you're free, on a schedule. It can make the three colour versions from your current photo.
 - `examples/saved_to_research.py`: save a post to a collection (say "Research") and get a short report on it: what it is, sources, whether it's worth your time. It exports the caption, video and slides, transcribes the speech, has an agent (Claude Code by default) research it and posts the answer to a Discord forum thread.
 
+<sub>[↑ Back to top](#open-instagram-api)</sub>
+
 ## License
 
 MIT
+
+<sub>[↑ Back to top](#open-instagram-api)</sub>
