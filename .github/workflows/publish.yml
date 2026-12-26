@@ -1,17 +1,69 @@
-# Publishes to PyPI on every GitHub release, with PyPI Trusted Publishing (no token stored anywhere).
-# Bump `version` in pyproject.toml before making the release: PyPI never accepts the same version twice.
+# Publishes to PyPI by itself after every push to main that changes the code. Nobody bumps a version by hand:
+# the next patch number is taken from the latest v* tag (v0.5.1 -> 0.5.2). The package is built and smoke-tested
+# first; only then is it uploaded (PyPI Trusted Publishing, no token stored anywhere), tagged and released.
+# For a minor or major bump, run this workflow by hand and type the version.
 name: publish
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+    paths:
+      - "igdm/**"
+      - "open_instagram_api/**"
+      - "server.py"
+      - "mcp_server.py"
+      - "check_cookies.py"
+      - "ops_catalog.json"
+      - "doc_ids.json"
+      - "pyproject.toml"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. 0.6.0 (empty = next patch)"
+        required: false
+concurrency:
+  group: publish
+  cancel-in-progress: false
 jobs:
   pypi:
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
       id-token: write
+      contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v7
-      - run: uv build
-      - run: uv publish --trusted-publishing always
+        with:
+          python-version: "3.13"
+      - name: Pick the version
+        env:
+          WANTED: ${{ inputs.version }}
+        run: |
+          last=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sed 's/^v//' | sort -V | tail -1)
+          if [ -n "$WANTED" ]; then
+            next="${WANTED#v}"
+            echo "$next" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "bad version: $next"; exit 1; }
+          else
+            next=$(echo "${last:-0.0.0}" | awk -F. '{print $1"."$2"."$3+1}')
+          fi
+          if git rev-parse -q --verify "refs/tags/v$next" >/dev/null; then echo "v$next already exists"; exit 1; fi
+          echo "last=$last next=$next"
+          echo "VERSION=$next" >> "$GITHUB_ENV"
+          echo "SETUPTOOLS_SCM_PRETEND_VERSION=$next" >> "$GITHUB_ENV"
+      - name: Build
+        run: uv build
+      - name: Install the wheel and run the MCP smoke test
+        run: |
+          ls dist
+          uv venv .ci-venv
+          uv pip install --python .ci-venv/bin/python dist/*.whl
+          .ci-venv/bin/python tests/smoke_mcp.py
+          .ci-venv/bin/python -c "import open_instagram_api as o, os; assert o.__version__ == os.environ['VERSION'], o.__version__"
+      - name: Upload to PyPI
+        run: uv publish --trusted-publishing always
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes

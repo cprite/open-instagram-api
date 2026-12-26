@@ -1,10 +1,10 @@
 [build-system]
-requires = ["hatchling>=1.24"]
+requires = ["hatchling>=1.24", "hatch-vcs>=0.4"]
 build-backend = "hatchling.build"
 
 [project]
 name = "open-instagram-api"
-version = "0.5.1"
+dynamic = ["version"]
 description = "Instagram API that works without a Business account: self-hosted HTTP API + MCP server for your personal account."
 readme = "README.md"
 license = "MIT"
@@ -27,6 +27,11 @@ Homepage = "https://github.com/cprite/open-instagram-api"
 [project.scripts]
 open-instagram-api = "open_instagram_api.cli:api"
 open-instagram-mcp = "open_instagram_api.cli:mcp"
+
+# The version comes from the git tag. Nobody edits it by hand: the publish workflow picks the next patch number.
+[tool.hatch.version]
+source = "vcs"
+raw-options = { local_scheme = "no-local-version", fallback_version = "0.0.0" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["igdm", "open_instagram_api"]
