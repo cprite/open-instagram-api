@@ -151,9 +151,19 @@ npx skills add cprite/open-instagram-api                                     # a
 
 ### MCP server
 
-39 tools for MCP apps (Claude Desktop, Claude Code, Cursor and others): chats and messages, waiting for new DMs in
+37 tools for MCP apps (Claude Desktop, Claude Code, Cursor and others): chats and messages, waiting for new DMs in
 realtime, profiles, posts, comments, likes, follows, blocking, sharing, and publishing photos, carousels, reels and
 stories (and deleting them). Tools that can't be undone are marked as destructive, so the app asks before using them.
+
+Some tools work in both directions through a switch, so there is no separate "undo" tool for them:
+
+| Tool | Default | With the switch |
+|---|---|---|
+| `follow_user` | follow | `unfollow=true` unfollows, or cancels a pending request |
+| `block_user` | block | `unblock=true` removes the block |
+| `like_post` | like | `unlike=true` removes the like |
+| `save_post` | save | `unsave=true` removes it from saved |
+| `react_to_message` | add a reaction | `remove=true` takes it off |
 
 Two commands, nothing to clone (needs [uv](https://docs.astral.sh/uv/); the package is
 [on PyPI](https://pypi.org/project/open-instagram-api/)):
