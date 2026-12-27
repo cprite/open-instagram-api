@@ -151,7 +151,7 @@ npx skills add cprite/open-instagram-api                                     # a
 
 ### MCP server
 
-37 tools for MCP apps (Claude Desktop, Claude Code, Cursor and others): chats and messages, waiting for new DMs in
+39 tools for MCP apps (Claude Desktop, Claude Code, Cursor and others): chats and messages, waiting for new DMs in
 realtime, profiles, posts, comments, likes, follows, blocking, sharing, and publishing photos, carousels, reels and
 stories (and deleting them). Tools that can't be undone are marked as destructive, so the app asks before using them.
 

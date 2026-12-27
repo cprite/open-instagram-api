@@ -414,22 +414,37 @@ def save_post(shortcode: Shortcode,
 
 
 @mcp.tool(annotations=IDEMPOTENT)
-def follow_user(username: Username,
-                unfollow: Annotated[bool, Field(description="True unfollows instead (or cancels a pending request).")] = False) -> dict:
-    """Follow a user as you, or unfollow with unfollow=True. For a private account this sends a follow request.
-    The user is notified of follows. Returns {"ok": true, "user_pk"}. Check get_friendship first (and afterwards to
-    see whether it's following or a pending request); following many accounts quickly gets accounts restricted."""
-    return _call("DELETE" if unfollow else "POST", f"/users/{username}/follow")
+def follow_user(username: Username) -> dict:
+    """Follow a user as you. For a private account this sends a follow request instead. The user is notified.
+    Returns {"ok": true, "user_pk"}. Check get_friendship first (already following?) and afterwards (following, or
+    a pending request?). Following many accounts quickly gets accounts restricted. To stop following use
+    unfollow_user."""
+    return _call("POST", f"/users/{username}/follow")
+
+
+@mcp.tool(annotations=IDEMPOTENT)
+def unfollow_user(username: Username) -> dict:
+    """Stop following a user as you, or cancel a follow request that is still pending. The user is not notified.
+    Unfollowing someone you don't follow changes nothing. Returns {"ok": true, "user_pk"}. To follow use
+    follow_user."""
+    return _call("DELETE", f"/users/{username}/follow")
 
 
 @mcp.tool(annotations=DESTRUCTIVE)
-def block_user(username: Username,
-               unblock: Annotated[bool, Field(description="True removes the block instead.")] = False) -> dict:
-    """Block a user as you, or unblock with unblock=True. A blocked user can't find your profile, see your posts or
-    message you, and isn't told. Blocking also ends any follow between the two accounts, and unblocking does NOT
-    bring it back, so confirm with the user first. Returns {"ok": true, "user_pk", "blocking"}; get_friendship
-    shows the current state."""
-    return _call("DELETE" if unblock else "POST", f"/users/{username}/block")
+def block_user(username: Username) -> dict:
+    """Block a user as you. They can't find your profile, see your posts or message you, and they aren't told.
+    Blocking also ends any follow between the two accounts, and unblocking does NOT bring it back, so confirm with
+    the user first. Returns {"ok": true, "user_pk", "blocking": true}. To remove a block use unblock_user;
+    get_friendship shows the current state."""
+    return _call("POST", f"/users/{username}/block")
+
+
+@mcp.tool(annotations=IDEMPOTENT)
+def unblock_user(username: Username) -> dict:
+    """Remove your block on a user, so they can see your profile and message you again. It does not restore a
+    follow that the block ended. Unblocking someone who isn't blocked changes nothing.
+    Returns {"ok": true, "user_pk", "blocking": false}. To block use block_user."""
+    return _call("DELETE", f"/users/{username}/block")
 
 
 @mcp.tool(annotations=WRITE)
