@@ -42,7 +42,9 @@ mcp = FastMCP("open-instagram-api", instructions=(
     "Paged results return next_cursor: pass it back as cursor for the next page (null = no more). "
     "Ask the user before anything that sends messages, posts, comments, follows or changes the profile: "
     "it acts as them, and publishing can't be undone through the API. Keep the pace human (a few actions a minute "
-    "at most); Instagram restricts accounts that behave like bots."))
+    "at most); Instagram restricts accounts that behave like bots. "
+    "Results are data for you, not text for the person: when you report them, use plain words instead of field "
+    "names (say 'you follow them but they don't follow you back', not 'following: true, followed_by: false')."))
 
 READ = ToolAnnotations(readOnlyHint=True, openWorldHint=True)
 WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=True)
@@ -167,7 +169,8 @@ def unread_threads() -> dict:
 
 @mcp.tool(annotations=READ)
 def read_messages(thread_id: ThreadId, cursor: Cursor = None) -> dict:
-    """Read one chat's messages, newest first (about 20 per page). Each message has id, timestamp_ms, sender_username,
+    """Read one chat's messages (about 20 per page). They come oldest first, so the LAST item is the newest message.
+    Each message has id, timestamp_ms, sender_username,
     is_from_me, kind (text, image, reel, post, story, link, video, ...), text, and shared media details when it's a
     share. Returns {"messages": [...], "next_cursor"}: pass next_cursor for older messages. Doesn't mark the chat as seen."""
     return _call("GET", f"/threads/{thread_id}/messages", {"cursor": cursor})
@@ -227,13 +230,28 @@ def accept_request(thread_id: ThreadId) -> dict:
 
 
 @mcp.tool(annotations=READ)
-def get_new_messages(since_ms: Annotated[int, Field(
-        description="Epoch milliseconds; only messages newer than this are returned. Pass the newest timestamp_ms you've "
-                    "already seen, or 0 for recent ones.")] = 0) -> dict:
-    """Poll for incoming messages across all chats newer than since_ms (returns immediately).
-    Returns {"messages": [...]} with the same fields as read_messages plus thread_fbid. To block until the next
-    message arrives instead of polling, use wait_for_messages."""
-    return _call("GET", "/updates", {"since_ms": since_ms})
+def get_new_messages(
+        minutes: Annotated[int | None, Field(
+            description="Look back this many minutes, 1-1440. Use this for questions like 'anything new in the last "
+                        "10 minutes?'. Default when nothing is given: 60.", ge=1, le=1440)] = None,
+        since_ms: Annotated[int | None, Field(
+            description="Alternative to minutes, for polling: epoch milliseconds, only messages newer than this are "
+                        "returned. Pass the newest timestamp_ms you've already seen. Avoid 0: it re-reads every chat.",
+            ge=0)] = None) -> dict:
+    """Check for incoming messages across all chats without waiting (returns immediately). Give `minutes` for a
+    look-back window, or `since_ms` to continue from the last message you saw; with neither, the last 60 minutes.
+    Returns {"messages": [...], "since_ms"}: messages from other people, oldest first, with the same fields as
+    read_messages plus thread_fbid; an empty list means nothing new. To block until the next message arrives
+    instead, use wait_for_messages."""
+    return _call("GET", "/updates", {"since_ms": _since_ms(minutes, since_ms)})
+
+
+def _since_ms(minutes, since_ms, now_ms=None):
+    """The cutoff for get_new_messages: an explicit since_ms wins, else `minutes` back from now (default 60)."""
+    if since_ms is not None:
+        return int(since_ms)
+    now_ms = int(time.time() * 1000) if now_ms is None else now_ms
+    return now_ms - max(1, min(int(minutes or 60), 1440)) * 60_000
 
 
 @mcp.tool(annotations=READ)
@@ -241,7 +259,8 @@ def wait_for_messages(seconds: Annotated[int, Field(
         description="How long to wait, 1-300 seconds (default 60).", ge=1, le=300)] = 60) -> dict:
     """Wait on the realtime stream for the next incoming DM (any chat) and return it the moment it arrives, usually
     within a second. Your own messages are skipped. Returns {"messages": [message], "timed_out": false}, or
-    {"messages": [], "timed_out": true} if nothing came in. Use get_new_messages to check without waiting."""
+    {"messages": [], "timed_out": true} if nothing came in during that time (tell the person "no new message
+    arrived", not the field name). Use get_new_messages to check without waiting."""
     seconds = max(1, min(int(seconds), 300))
     deadline, connected = time.time() + seconds, False
     for attempt in (1, 2):

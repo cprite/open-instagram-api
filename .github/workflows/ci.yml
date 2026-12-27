@@ -28,5 +28,5 @@ jobs:
           uv venv .ci-venv
           uv pip install --python .ci-venv/bin/python dist/*.whl
           .ci-venv/bin/python tests/smoke_mcp.py
-          .ci-venv/bin/python tests/test_upload_retry.py
+          .ci-venv/bin/python tests/test_mcp_units.py
           .ci-venv/bin/open-instagram-api check-cookies 2>&1 | grep -q "No cookie file"
