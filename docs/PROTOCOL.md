@@ -54,8 +54,8 @@ One inbox page references around 456 scripts that define around 334 operations.
 | Operation | Variables (observed) | Result path |
 |---|---|---|
 | `PolarisDirectInboxQuery` | `device_id_for_iris_subscription` (web device UUID) + relay provider flags | `data.get_slide_mailbox_for_iris_subscription.threads_by_folder.edges[].node.as_ig_direct_thread` |
-| `PolarisDirectMessageRequestQuery` | same, plus `__relay_internal__pv__IGD30DayAgoTimestampMsrelayprovider` | same; threads have `system_folder: "PENDING"` |
-| `IGDThreadDetailQuery` | `{thread_fbid, min_uq_seq_id: null, …InitialMessagePageCount: 20}` (`thread_key` works too) | `data.get_slide_thread_nullable.as_ig_direct_thread` (`slide_messages.edges`, `users`, `viewer`, `thread_id`) |
+| `PolarisDirectMessageRequestQuery` | same, plus `__relay_internal__pv__IGD30DayAgoTimestampMsrelayprovider` and `…IGDOldMessageRequestsSeeAllGKrelayprovider: true` | same; threads have `system_folder: "PENDING"` |
+| `IGDThreadDetailQuery` | `{thread_fbid, min_uq_seq_id: null, …InitialMessagePageCount: 20, …StoryReplyGroupingEnabled: false}` (`thread_key` works too) | `data.get_slide_thread_nullable.as_ig_direct_thread` (`slide_messages.edges`, `users`, `viewer`, `thread_id`) |
 | `IGDirectTextSendMutation` | `{ig_thread_igid: <thread_fbid>, offline_threading_id, text: {sensitive_string_value}, reply_to_message_id, mentions: [], send_attribution: "igd_web_chat_tab:in_thread", …nulls}` | `data.xig_direct_text_send_with_slide_messaging_response.{message_id, timestamp_ms}` |
 | `useIGDMarkThreadAsReadMutation` | `{metadata: {ig_thread_igid: <thread_id>}, data: {item_id: "", message_id}}` | `…item_seen_mutation_with_slide_messaging_response.watermark_timestamp_ms` |
 | `useIGDirectAcceptMessageRequestMutation` | `{thread_fbid, ig_inbox_folder: null, offline_threading_id}` | `data.ig_direct_accept_message_request.{system_folder, folder}` |

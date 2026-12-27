@@ -315,6 +315,7 @@ class IGDirect:
             v = self._list_vars()
             v.pop("__relay_internal__pv__IGDIsProfessionalAccountGKrelayprovider")
             v["__relay_internal__pv__IGD30DayAgoTimestampMsrelayprovider"] = str(int(time.time() * 1000) - 30 * 86400000)
+            v["__relay_internal__pv__IGDOldMessageRequestsSeeAllGKrelayprovider"] = True
             d = self.gql("PolarisDirectMessageRequestQuery", v)
         else:
             d = self.gql("PolarisDirectInboxQuery", self._list_vars())
@@ -346,8 +347,9 @@ class IGDirect:
             "min_uq_seq_id": None, "thread_fbid": str(thread_fbid),
             "__relay_internal__pv__IGDEnableOffMsysChatThemesQErelayprovider": False,
             "__relay_internal__pv__IGDInitialMessagePageCountrelayprovider": 20,
+            "__relay_internal__pv__IGDStoryReplyGroupingEnabledrelayprovider": False,
             "__relay_internal__pv__IGDHideSeenWhenReadReceiptsOffGKrelayprovider": False,
-            "__relay_internal__pv__IGDSafetyNoticesWebEnabledrelayprovider": False})
+            "__relay_internal__pv__IGDSafetyNoticesWebEnabledrelayprovider": True})
         t = (d.get("get_slide_thread_nullable") or {}).get("as_ig_direct_thread")
         if not t:
             raise IGError(f"thread {thread_fbid} not found", 404)

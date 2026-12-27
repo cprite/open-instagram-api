@@ -16,7 +16,7 @@
   }
  },
  "IGDInboxHeaderOffMsysQuery": {
-  "doc_id": "28914252884904227",
+  "doc_id": "30304832452456020",
   "kind": "query",
   "variables": {
    "min_uq_seq_id": null,
@@ -32,15 +32,16 @@
   }
  },
  "IGDInboxTrayQuery": {
-  "doc_id": "29231580869776032",
+  "doc_id": "29891721373758621",
   "kind": "query",
   "variables": {}
  },
  "IGDMessageListOffMsysQuery": {
-  "doc_id": "29008944932098151",
+  "doc_id": "40498074069838002",
   "kind": "query",
   "variables": {
    "__relay_internal__pv__IGDInitialMessagePageCountrelayprovider": 20,
+   "__relay_internal__pv__IGDStoryReplyGroupingEnabledrelayprovider": false,
    "after": "",
    "before": null,
    "first": 20,
@@ -85,13 +86,14 @@
   }
  },
  "IGDThreadDetailQuery": {
-  "doc_id": "40139187875726817",
+  "doc_id": "29373939912287140",
   "kind": "query",
   "variables": {
    "__relay_internal__pv__IGDEnableOffMsysChatThemesQErelayprovider": false,
    "__relay_internal__pv__IGDHideSeenWhenReadReceiptsOffGKrelayprovider": false,
    "__relay_internal__pv__IGDInitialMessagePageCountrelayprovider": 20,
-   "__relay_internal__pv__IGDSafetyNoticesWebEnabledrelayprovider": false,
+   "__relay_internal__pv__IGDSafetyNoticesWebEnabledrelayprovider": true,
+   "__relay_internal__pv__IGDStoryReplyGroupingEnabledrelayprovider": false,
    "min_uq_seq_id": null,
    "thread_fbid": ""
   }
@@ -288,9 +290,10 @@
   }
  },
  "PolarisDesktopPostPageRelatedMediaGridQuery": {
-  "doc_id": "28979035208359688",
+  "doc_id": "29812029355075421",
   "kind": "query",
   "variables": {
+   "__relay_internal__pv__PolarisFeaturesViewCountEnabledrelayprovider": false,
    "__relay_internal__pv__PolarisSEOIsCrawlerrelayprovider": false,
    "__relay_internal__pv__PolarisShortDramaEnabledrelayprovider": true,
    "count": 7,
@@ -314,11 +317,12 @@
   }
  },
  "PolarisDirectMessageRequestQuery": {
-  "doc_id": "30071460809109024",
+  "doc_id": "30303601015898414",
   "kind": "query",
   "variables": {
    "__relay_internal__pv__IGD30DayAgoTimestampMsrelayprovider": "",
    "__relay_internal__pv__IGDMaxUnreadMessagesCountrelayprovider": 5,
+   "__relay_internal__pv__IGDOldMessageRequestsSeeAllGKrelayprovider": true,
    "__relay_internal__pv__IGDPinnedThreadsRenderEnabledGKrelayprovider": true,
    "__relay_internal__pv__IGDThreadListActionsEnabledGKrelayprovider": true,
    "device_id_for_iris_subscription": ""
@@ -333,13 +337,16 @@
   }
  },
  "PolarisFeedRootPaginationCachedQuery_subscribe": {
-  "doc_id": "30542340848699318",
+  "doc_id": "29740928988852688",
   "kind": "query",
   "variables": {
    "__relay_internal__pv__PolarisAdDebugToolEnabledrelayprovider": false,
-   "__relay_internal__pv__PolarisDSA16EntrypointEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisFeaturesViewCountEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisIsMobileWebrelayprovider": false,
+   "__relay_internal__pv__PolarisLegalReportEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisLinksInMediaEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisMultiCaptionCarouselEnabledrelayprovider": true,
-   "__relay_internal__pv__PolarisProductTagIndicatorEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisProductTagIndicatorEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisReelsRecoDebugOverlayEnabledrelayprovider": false,
    "__relay_internal__pv__PolarisShortDramaEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisSuggestedUserFeedUnitCardsEnabledrelayprovider": true,
@@ -360,13 +367,16 @@
   }
  },
  "PolarisFeedTimelineRootV2Query": {
-  "doc_id": "29298300006530761",
+  "doc_id": "28928113773532628",
   "kind": "query",
   "variables": {
    "__relay_internal__pv__PolarisAdDebugToolEnabledrelayprovider": false,
-   "__relay_internal__pv__PolarisDSA16EntrypointEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisFeaturesViewCountEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisIsMobileWebrelayprovider": false,
+   "__relay_internal__pv__PolarisLegalReportEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisLinksInMediaEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisMultiCaptionCarouselEnabledrelayprovider": true,
-   "__relay_internal__pv__PolarisProductTagIndicatorEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisProductTagIndicatorEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisReelsRecoDebugOverlayEnabledrelayprovider": false,
    "__relay_internal__pv__PolarisShortDramaEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisSuggestedUserFeedUnitCardsEnabledrelayprovider": true,
@@ -402,9 +412,10 @@
   }
  },
  "PolarisLocationPageTabContentQuery": {
-  "doc_id": "29385585161069519",
+  "doc_id": "40812421621706188",
   "kind": "query",
   "variables": {
+   "__relay_internal__pv__PolarisFeaturesViewCountEnabledrelayprovider": false,
    "__relay_internal__pv__PolarisSEOIsCrawlerrelayprovider": false,
    "__relay_internal__pv__PolarisShortDramaEnabledrelayprovider": true,
    "location_id": "",
@@ -413,9 +424,10 @@
   }
  },
  "PolarisLocationPageTabContentQuery_connection": {
-  "doc_id": "29629968236614905",
+  "doc_id": "29867412702944192",
   "kind": "query",
   "variables": {
+   "__relay_internal__pv__PolarisFeaturesViewCountEnabledrelayprovider": false,
    "__relay_internal__pv__PolarisSEOIsCrawlerrelayprovider": false,
    "__relay_internal__pv__PolarisShortDramaEnabledrelayprovider": true,
    "after": "",
@@ -486,13 +498,15 @@
   }
  },
  "PolarisPostRootQuery": {
-  "doc_id": "29229609313327070",
+  "doc_id": "29641731862165017",
   "kind": "query",
   "variables": {
    "__relay_internal__pv__PolarisAdDebugToolEnabledrelayprovider": false,
-   "__relay_internal__pv__PolarisDSA16EntrypointEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisFeaturesViewCountEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisLegalReportEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisLinksInMediaEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisMultiCaptionCarouselEnabledrelayprovider": true,
-   "__relay_internal__pv__PolarisProductTagIndicatorEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisProductTagIndicatorEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisShortDramaEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisThreadsStyleCommentsEnabledrelayprovider": false,
    "include_longform_landscape_cover": false,
@@ -507,22 +521,22 @@
   }
  },
  "PolarisProfileNoteBubbleQuery": {
-  "doc_id": "38260824646898178",
+  "doc_id": "29225111580494134",
   "kind": "query",
   "variables": {
    "user_id": ""
   }
  },
  "PolarisProfilePageContentQuery": {
-  "doc_id": "29367295022924226",
+  "doc_id": "29442174885450179",
   "kind": "query",
   "variables": {
    "__relay_internal__pv__PolarisCASB976ProfileEnabledrelayprovider": false,
    "__relay_internal__pv__PolarisCannesGuardianExperienceEnabledrelayprovider": true,
-   "__relay_internal__pv__PolarisDSA16EntrypointEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisLegalReportEnabledrelayprovider": false,
    "__relay_internal__pv__PolarisProfileInformTreatmentBannerEnabledrelayprovider": false,
    "__relay_internal__pv__PolarisProfileRingsGradientEnabledrelayprovider": true,
-   "__relay_internal__pv__PolarisRepostsConsumptionEnabledrelayprovider": true,
+   "__relay_internal__pv__PolarisRepostsConsumptionEnabledrelayprovider": false,
    "__relay_internal__pv__PolarisShortDramaEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisWebSchoolsEnabledrelayprovider": false,
    "enable_integrity_filters": true,
@@ -530,11 +544,14 @@
   }
  },
  "PolarisProfilePostsQuery": {
-  "doc_id": "40324269663887674",
+  "doc_id": "40778511785128035",
   "kind": "query",
   "variables": {
+   "__relay_internal__pv__PolarisFeaturesViewCountEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisIsMobileWebrelayprovider": false,
+   "__relay_internal__pv__PolarisLinksInMediaEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisMultiCaptionCarouselEnabledrelayprovider": true,
-   "__relay_internal__pv__PolarisProductTagIndicatorEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisProductTagIndicatorEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisReelsRecoDebugOverlayEnabledrelayprovider": false,
    "__relay_internal__pv__PolarisSEOIsCrawlerrelayprovider": false,
    "__relay_internal__pv__PolarisShortDramaEnabledrelayprovider": true,
@@ -550,11 +567,14 @@
   }
  },
  "PolarisProfilePostsTabContentQuery_connection": {
-  "doc_id": "29749312201367644",
+  "doc_id": "30713472481587388",
   "kind": "query",
   "variables": {
+   "__relay_internal__pv__PolarisFeaturesViewCountEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisIsMobileWebrelayprovider": false,
+   "__relay_internal__pv__PolarisLinksInMediaEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisMultiCaptionCarouselEnabledrelayprovider": true,
-   "__relay_internal__pv__PolarisProductTagIndicatorEnabledrelayprovider": false,
+   "__relay_internal__pv__PolarisProductTagIndicatorEnabledrelayprovider": true,
    "__relay_internal__pv__PolarisReelsRecoDebugOverlayEnabledrelayprovider": false,
    "__relay_internal__pv__PolarisSEOIsCrawlerrelayprovider": false,
    "__relay_internal__pv__PolarisShortDramaEnabledrelayprovider": true,
@@ -571,6 +591,8 @@
    "first": 12,
    "include_multi_captions": true,
    "last": null,
+   "pass_links_in_media_enabled": true,
+   "pass_product_tag_indicator_enabled": true,
    "username": ""
   }
  },
@@ -722,10 +744,11 @@
   }
  },
  "PolarisStoriesV3ReelPageStandaloneQuery": {
-  "doc_id": "39989351314045574",
+  "doc_id": "29794010376906065",
   "kind": "query",
   "variables": {
    "__relay_internal__pv__PolarisCommunityNoteStoriesLabelEnabledrelayprovider": true,
+   "__relay_internal__pv__PolarisLegalReportEnabledrelayprovider": false,
    "media_id": null,
    "reel_ids_arr": []
   }
@@ -784,7 +807,7 @@
   }
  },
  "QuickPromotionSupportIGSchemaBatchFetchQuery": {
-  "doc_id": "28774579702164828",
+  "doc_id": "28419746257701880",
   "kind": "query",
   "variables": {
    "scale": 1,
