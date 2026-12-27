@@ -458,7 +458,8 @@ def publish_post(image_paths: Annotated[list[str], Field(
                  caption: Annotated[str, Field(description="Post caption; hashtags and @mentions work. May be empty.")] = "") -> dict:
     """Publish a photo post (1 image) or carousel (2-10 images) on your profile, visible to your followers at once.
     Public at once, so show the user the images and caption and get a clear yes first. Returns {"code", "url"} of
-    the new post; keep the code if it may need delete_post later. Videos, reels and stories aren't supported."""
+    the new post; keep the code if it may need delete_post later. For a story use publish_story. Videos and reels
+    aren't supported."""
     if not 1 <= len(image_paths) <= 10:
         raise RuntimeError("Give 1 to 10 images.")
     paths = [_file(p) for p in image_paths]
@@ -471,9 +472,20 @@ def publish_post(image_paths: Annotated[list[str], Field(
             h.close()
 
 
+@mcp.tool(annotations=WRITE)
+def publish_story(image_path: Annotated[str, Field(
+        description="Path of one JPEG or PNG on this machine. Portrait 9:16 (1080x1920) fills the screen.")]) -> dict:
+    """Publish one photo as a story on your account. Followers see it at once and it disappears after 24 hours.
+    No caption, stickers or links, and no video. Show the user the image and get a clear yes first.
+    Returns {"ok", "media_pk", "code"}; pass the code to delete_post to remove the story early."""
+    p = _file(image_path)
+    with open(p, "rb") as f:
+        return _call("POST", "/stories", files={"file": (p.name, f)})
+
+
 @mcp.tool(annotations=DESTRUCTIVE)
 def delete_post(shortcode: Shortcode) -> dict:
-    """Delete one of YOUR OWN posts or reels for good, the same as "Delete" in the post's menu on Instagram.
+    """Delete one of YOUR OWN posts, reels or stories for good, the same as "Delete" in its menu on Instagram.
     PERMANENT: likes, comments and the post itself are gone and can't be restored through the API. Only works on the
     signed-in account's posts; anyone else's is refused. Name the post to the user and get a clear yes first.
     Returns {"ok": true, "deleted": true, "code"}."""

@@ -305,6 +305,15 @@ def publish(files: list[UploadFile] = File(..., description="1 image = photo pos
         return ig.post_photo(paths[0], caption) if len(paths) == 1 else ig.post_carousel(paths, caption)
 
 
+@app.post("/stories", dependencies=A)
+def publish_story(file: UploadFile = File(...)):
+    """Publish one photo as a story (multipart: file). It disappears after 24 hours."""
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / Path(file.filename or "story.jpg").name
+        p.write_bytes(file.file.read())
+        return ig.post_story(str(p))
+
+
 @app.delete("/media/{code}", dependencies=A)
 def delete_post(code: str):
     """Delete one of your own posts or reels. Permanent."""

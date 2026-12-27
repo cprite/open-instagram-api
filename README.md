@@ -94,7 +94,8 @@ POST   /media/{shortcode}/share              send a post/reel to a chat {"thread
 Publishing and account
 POST   /media                                post 1 image, or 2-10 as a carousel (multipart: files, caption)
 PATCH  /media/{shortcode}                    edit caption {"caption": "..."}
-DELETE /media/{shortcode}                    delete your own post or reel (permanent)
+DELETE /media/{shortcode}                    delete your own post, reel or story (permanent)
+POST   /stories                              publish one photo as a story (multipart: file)
 GET    /account                              your profile settings
 PATCH  /account                              edit {"biography", "first_name", "username"}
 PUT    /account/privacy                      {"private": true}
@@ -148,7 +149,7 @@ npx skills add cprite/open-instagram-api                                     # a
 
 ### MCP server
 
-34 tools for MCP apps (Claude Desktop, Claude Code, Cursor and others): chats and messages, waiting for new DMs in
+35 tools for MCP apps (Claude Desktop, Claude Code, Cursor and others): chats and messages, waiting for new DMs in
 realtime, profiles, posts, comments, likes, follows, sharing and publishing. Tools that can't be undone are marked as
 destructive, so the app asks before using them.
 

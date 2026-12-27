@@ -161,6 +161,16 @@ classic REST headers the same endpoint answers `{"payload": null}` and nothing h
 (`__dyn`, `__csr`, `__hblp`, `__hsdp`, `__sjsp`, `__s`) are not needed. The answer is
 `for (;;);{"__ar":1,"payload":{"did_delete":true,…}}`. Captured and verified in December 2026.
 
+### Publishing a story
+
+The website's story code (`PolarisAPICreationFinalizeStory`) uploads the photo with the same
+`rupload_igphoto/fb_uploader_<upload_id>` call as a post (no `share_type`) and then sends
+`POST /api/v1/media/configure_to_story/` with `caption`, `configure_mode=1`, `share_to_facebook`,
+`share_to_fb_destination_id`, `share_to_fb_destination_type=USER` and `upload_id`, using the ordinary REST headers.
+The answer carries `media` with `product_type: "story"`. A story is deleted with the same call as a post.
+(The same module has a second path, `/api/v1/web/create/configure_to_story/` with a `signed_body`, behind a feature
+gate; it was not needed.) Verified in December 2026.
+
 ### What a script can't do
 
 Some actions are accepted by Instagram only from its own page JavaScript. From a script they return `null`
@@ -174,8 +184,8 @@ Some actions are accepted by Instagram only from its own page JavaScript. From a
 The failing endpoints answer in Meta's `for (;;);{"__ar":1,"payload":…}` envelope and carry per-request page fields
 (`__dyn`, `__csr`, `__hsdp`, …) that look like request-time integrity values.
 
-Also unavailable on the web client: editing DMs (the web menu only has Forward / Pin / Unsend), creating stories
-and highlights on desktop, and muting chats (done over the Lightspeed WebSocket, which this client doesn't implement).
+Also unavailable on the web client: editing DMs (the web menu only has Forward / Pin / Unsend), creating
+highlights on desktop, and muting chats (done over the Lightspeed WebSocket, which this client doesn't implement).
 
 > **Warning:** don't probe guessed REST write endpoints with web cookies. Calls to mobile-only paths such as
 > `restrict_action/...` answered with a redirect to login, and the session was logged out right after, twice.

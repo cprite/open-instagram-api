@@ -66,6 +66,20 @@ class PublishMixin:
             "source_type": "library", "upload_id": uid, "video_subtitles_enabled": "0"}, write=True)
         return self._posted(j)
 
+    def post_story(self, path: str):
+        """Publish a photo as a story (visible for 24 hours). Same upload as a post, then the website's
+        configure_to_story call. Returns the story's pk and code; delete_post(code) removes it early."""
+        uid = _upload_id()
+        self._upload_photo(Path(path), uid)
+        j = self.rest("POST", "media/configure_to_story/", data={
+            "caption": "", "configure_mode": "1", "share_to_facebook": "", "share_to_fb_destination_id": "",
+            "share_to_fb_destination_type": "USER", "upload_id": uid}, write=True)
+        m = j.get("media") or {}
+        if not m.get("pk"):
+            raise IGError("story publish returned no media", 502, j)
+        return {"ok": True, "media_pk": str(m["pk"]), "code": m.get("code"), "product_type": m.get("product_type"),
+                "expires_in_hours": 24}
+
     def post_carousel(self, paths: list[str], caption: str = ""):
         if not 2 <= len(paths) <= 10:
             raise IGError("a carousel needs 2-10 images", 400)
