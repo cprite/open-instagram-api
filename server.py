@@ -305,6 +305,12 @@ def publish(files: list[UploadFile] = File(..., description="1 image = photo pos
         return ig.post_photo(paths[0], caption) if len(paths) == 1 else ig.post_carousel(paths, caption)
 
 
+@app.delete("/media/{code}", dependencies=A)
+def delete_post(code: str):
+    """Delete one of your own posts or reels. Permanent."""
+    return ig.delete_post(code)
+
+
 @app.patch("/media/{code}", dependencies=A)
 def edit_caption(code: str, body: CaptionBody):
     return ig.edit_caption(code, body.caption)

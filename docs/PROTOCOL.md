@@ -151,6 +151,16 @@ Reading your own profile fields: `GET /api/v1/accounts/edit/web_form_data/` only
 `PolarisViewer` relay payload embedded in the `www.instagram.com/accounts/edit/` page HTML, which is where
 `GET /account` reads them from.
 
+### Deleting a post
+
+`POST /api/v1/web/create/<media pk>_<owner pk>/delete/` deletes one of your own posts, but only in the form the
+website's page code uses ("comet" async request): the page tokens go in the form body (`fb_dtsg`, `lsd`, `jazoest`,
+`__rev`, `__hsi`, `__spin_*`, `__crn=comet.igweb.PolarisDesktopPostRoute`, …) with the headers `X-FB-LSD`,
+`X-ASBD-ID` and `X-IG-D: www`, and **without** `X-CSRFToken`, `X-IG-App-ID` or `X-Requested-With`. Sent with the
+classic REST headers the same endpoint answers `{"payload": null}` and nothing happens. The page-state fields
+(`__dyn`, `__csr`, `__hblp`, `__hsdp`, `__sjsp`, `__s`) are not needed. The answer is
+`for (;;);{"__ar":1,"payload":{"did_delete":true,…}}`. Captured and verified in December 2026.
+
 ### What a script can't do
 
 Some actions are accepted by Instagram only from its own page JavaScript. From a script they return `null`
@@ -159,7 +169,6 @@ Some actions are accepted by Instagram only from its own page JavaScript. From a
 - block / unblock, restrict / unrestrict (`usePolarisBlockManyMutation`, `usePolarisUnblockMutation`, …). A web REST
   endpoint, `POST /api/v1/web/friendships/<pk>/block/`, does block, but there is no working way to undo it from a
   script, so the API leaves blocking out entirely
-- deleting a post (`/api/v1/web/create/<pk>_<owner>/delete/`)
 - publishing a reel (`/api/v1/media/configure_to_clips/`)
 
 The failing endpoints answer in Meta's `for (;;);{"__ar":1,"payload":…}` envelope and carry per-request page fields

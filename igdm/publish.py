@@ -92,6 +92,22 @@ class PublishMixin:
         out["url"] = out.get("url") or f"https://www.instagram.com/p/{out['code']}/"
         return out
 
+    def delete_post(self, code: str):
+        """Delete one of your own posts or reels for good (the website's "Delete" menu item)."""
+        info = self.media_info(code)                          # 404 when the post does not exist
+        pk = _media_pk(code)
+        me = self.s.cookies.get("ds_user_id", domain=".instagram.com")
+        author = info.get("user") or {}
+        owner = str(author.get("pk") or author.get("id") or "")
+        if owner and me and owner != str(me):
+            raise IGError("you can only delete your own posts", 403)
+        shortcode = info.get("code") or code
+        r = self.comet_post(f"web/create/{pk}_{me}/delete/", "comet.igweb.PolarisDesktopPostRoute",
+                            f"https://www.instagram.com/p/{shortcode}/")
+        if not r.get("did_delete"):
+            raise IGError("Instagram did not confirm the deletion", 502, r)
+        return {"ok": True, "deleted": True, "code": shortcode, "media_pk": pk}
+
     def edit_caption(self, code: str, caption: str):
         pk = _media_pk(code)
         self.rest("POST", f"media/{pk}/edit_media/", json_body={

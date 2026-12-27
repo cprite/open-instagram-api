@@ -457,8 +457,8 @@ def publish_post(image_paths: Annotated[list[str], Field(
                      min_length=1, max_length=10)],
                  caption: Annotated[str, Field(description="Post caption; hashtags and @mentions work. May be empty.")] = "") -> dict:
     """Publish a photo post (1 image) or carousel (2-10 images) on your profile, visible to your followers at once.
-    PERMANENT: posts can't be deleted through the API (only in the app). Show the user the images and caption and get
-    a clear yes first. Returns {"code", "url"} of the new post. Videos, reels and stories aren't supported."""
+    Public at once, so show the user the images and caption and get a clear yes first. Returns {"code", "url"} of
+    the new post; keep the code if it may need delete_post later. Videos, reels and stories aren't supported."""
     if not 1 <= len(image_paths) <= 10:
         raise RuntimeError("Give 1 to 10 images.")
     paths = [_file(p) for p in image_paths]
@@ -469,6 +469,15 @@ def publish_post(image_paths: Annotated[list[str], Field(
     finally:
         for h in handles:
             h.close()
+
+
+@mcp.tool(annotations=DESTRUCTIVE)
+def delete_post(shortcode: Shortcode) -> dict:
+    """Delete one of YOUR OWN posts or reels for good, the same as "Delete" in the post's menu on Instagram.
+    PERMANENT: likes, comments and the post itself are gone and can't be restored through the API. Only works on the
+    signed-in account's posts; anyone else's is refused. Name the post to the user and get a clear yes first.
+    Returns {"ok": true, "deleted": true, "code"}."""
+    return _call("DELETE", f"/media/{shortcode}")
 
 
 @mcp.tool(annotations=READ)

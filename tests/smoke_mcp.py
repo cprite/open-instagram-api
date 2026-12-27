@@ -7,7 +7,7 @@ import sys
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
-EXPECTED_TOOLS = 33
+EXPECTED_TOOLS = 34
 
 
 async def main():

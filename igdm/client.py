@@ -464,6 +464,41 @@ class IGDirect:
         self._persist_cookies()
         return j
 
+    def comet_post(self, path: str, route: str, referer: str, fields: dict | None = None):
+        """POST a www.instagram.com/api/v1/... endpoint the way the website's own page code does ("comet" async
+        request): page tokens in the form body, X-FB-LSD instead of X-CSRFToken, and a `for (;;);{"__ar":1,"payload"}`
+        answer. Some write endpoints (deleting a post) only accept this form and answer null to the classic one.
+        `route` is the page route name the site sends as __crn. Returns the payload."""
+        self.bootstrap()
+        with self.lock:
+            wait = WRITE_MIN_INTERVAL - (time.time() - self._last_write)
+            if wait > 0:
+                time.sleep(wait + random.uniform(0, 0.8))
+            t = self.tokens
+            dt = t.get("fb_dtsg_full") or t["fb_dtsg"]
+            data = {"__d": "www", "__user": "0", "__a": "1", "__req": format(random.randint(1, 60), "x"),
+                    "__hs": t["hs"], "dpr": "1", "__ccg": "EXCELLENT", "__rev": t["rev"], "__hsi": t["hsi"],
+                    "__comet_req": "7", "fb_dtsg": dt, "jazoest": "2" + str(sum(map(ord, dt))), "lsd": t["lsd"],
+                    "__spin_r": t["rev"], "__spin_b": t["spin_b"], "__spin_t": t["spin_t"], "__crn": route,
+                    **(fields or {})}
+            h = {"X-FB-LSD": t["lsd"], "X-ASBD-ID": ASBD_ID, "X-IG-D": "www", "X-IG-Max-Touch-Points": "0",
+                 "Origin": "https://www.instagram.com", "Referer": referer, "Sec-Fetch-Site": "same-origin",
+                 "Sec-Fetch-Mode": "cors", "Sec-Fetch-Dest": "empty"}
+            r = self.s.post("https://www.instagram.com/api/v1/" + path.lstrip("/"), data=data, headers=h, timeout=60,
+                            allow_redirects=False)
+            self._last_write = time.time()
+        if r.status_code in (301, 302) and "login" in (r.headers.get("location") or ""):
+            raise SessionExpired(f"{path}: {r.status_code}")
+        body = r.text[9:] if r.text.startswith("for (;;);") else r.text
+        try:
+            j = json.loads(body)
+        except ValueError:
+            raise IGError(f"{path}: HTTP {r.status_code}, not JSON", 502, r.text[:200])
+        if j.get("error") or j.get("payload") is None:
+            raise IGError(f"{path}: Instagram refused the request ({j.get('errorSummary') or 'empty answer'})", 502, j)
+        self._persist_cookies()
+        return j["payload"]
+
     def rupload(self, kind: str, upload_id: str, blob: bytes, params: dict, content_type: str | None):
         """POST raw bytes to /rupload_igphoto|igvideo/fb_uploader_<upload_id> (the web upload endpoint)."""
         self.bootstrap()
