@@ -464,6 +464,42 @@ class IGDirect:
         self._persist_cookies()
         return j
 
+    def gql_query(self, name: str, doc_id: str, root_field: str, variables: dict, referer: str):
+        """Run a GraphQL mutation at /graphql/query with X-Root-Field-Name, the way the website's Relay code sends
+        block and unblock. The same mutation posted to /api/graphql answers null and does nothing."""
+        self.bootstrap()
+        with self.lock:
+            wait = WRITE_MIN_INTERVAL - (time.time() - self._last_write)
+            if wait > 0:
+                time.sleep(wait + random.uniform(0, 0.8))
+            t = self.tokens
+            doc = self.doc_ids.get(name) or doc_id
+            data = {"av": t["av"], "__d": "www", "__user": "0", "__a": "1", "__req": format(random.randint(1, 60), "x"),
+                    "__hs": t["hs"], "dpr": "1", "__ccg": "EXCELLENT", "__rev": t["rev"], "__hsi": t["hsi"],
+                    "__comet_req": "7", "fb_dtsg": t["fb_dtsg"], "jazoest": "2" + str(sum(map(ord, t["fb_dtsg"]))),
+                    "lsd": t["lsd"], "__spin_r": t["rev"], "__spin_b": t["spin_b"], "__spin_t": t["spin_t"],
+                    "fb_api_caller_class": "RelayModern", "fb_api_req_friendly_name": name, "server_timestamps": "true",
+                    "variables": json.dumps(variables, separators=(",", ":")), "doc_id": doc}
+            h = {"X-FB-Friendly-Name": name, "X-FB-LSD": t["lsd"],
+                 "X-CSRFToken": self.s.cookies.get("csrftoken", domain=".instagram.com") or "", "X-IG-App-ID": APP_ID,
+                 "X-ASBD-ID": ASBD_ID, "X-Root-Field-Name": root_field, "X-IG-Max-Touch-Points": "0",
+                 "Origin": "https://www.instagram.com", "Referer": referer, "Sec-Fetch-Site": "same-origin",
+                 "Sec-Fetch-Mode": "cors", "Sec-Fetch-Dest": "empty"}
+            r = self.s.post("https://www.instagram.com/graphql/query", data=data, headers=h, timeout=30,
+                            allow_redirects=False)
+            self._last_write = time.time()
+        if r.status_code in (301, 302) and "login" in (r.headers.get("location") or ""):
+            raise SessionExpired(f"{name}: {r.status_code}")
+        text = r.text[9:] if r.text.startswith("for (;;);") else r.text
+        try:
+            j = json.loads(text)
+        except ValueError:
+            raise IGError(f"{name}: HTTP {r.status_code}, not JSON", 502, r.text[:200])
+        if not (j.get("data") or {}).get(root_field):
+            raise IGError(f"{name}: Instagram did not confirm ({str(j.get('errors') or j)[:200]})", 502, j)
+        self._persist_cookies()
+        return j["data"][root_field]
+
     def comet_post(self, path: str, route: str, referer: str, fields: dict | None = None):
         """POST a www.instagram.com/api/v1/... endpoint the way the website's own page code does ("comet" async
         request): page tokens in the form body, X-FB-LSD instead of X-CSRFToken, and a `for (;;);{"__ar":1,"payload"}`

@@ -190,19 +190,21 @@ The answer carries `media` with `product_type: "story"`. A story is deleted with
 (The same module has a second path, `/api/v1/web/create/configure_to_story/` with a `signed_body`, behind a feature
 gate; it was not needed.) Verified in December 2026.
 
+### Blocking and unblocking
+
+The website sends `usePolarisBlockManyMutation` (`{"is_auto_block_enabled": null, "surface": null,
+"target_user_ids": ["<pk>"]}`) and `usePolarisUnblockMutation` (`{"target_user_id": "<pk>"}`) to
+`https://www.instagram.com/graphql/query`, with the usual GraphQL form fields and the header `X-Root-Field-Name`
+(`xdt_block_many` / `xdt_unblock`). The answer is `{"data": {"xdt_block_many": [{"id": "<pk>"}]}}`. Posted to
+`/api/graphql`, where the read queries go, the same mutations answer null and nothing happens. Verified in
+December 2026 by checking `friendship_status.blocking` after each call.
+
 ### What a script can't do
 
-Some actions are accepted by Instagram only from its own page JavaScript. From a script they return `null`
-(or `{"payload": null}`) and nothing happens, even when the exact browser request is replayed from inside the page:
-
-- block / unblock, restrict / unrestrict (`usePolarisBlockManyMutation`, `usePolarisUnblockMutation`, …). A web REST
-  endpoint, `POST /api/v1/web/friendships/<pk>/block/`, does block, but there is no working way to undo it from a
-  script, so the API leaves blocking out entirely
-
-The failing endpoints answer in Meta's `for (;;);{"__ar":1,"payload":…}` envelope. Deleting a post and publishing a
-reel were on this list until December 2026: both work once the request has the website's own form (see the sections
-above), and the per-request page fields (`__dyn`, `__csr`, `__hsdp`, …) turned out not to be needed. Blocking has not
-been retried that way yet.
+Restricting and unrestricting (`usePolarisRestrictMutation`, `usePolarisUnrestrictMutation`) have not been made to
+work: from a script they answered null. Deleting a post, publishing a reel and blocking were on this list until
+December 2026; each works once the request has the website's own form (see the sections above), so restricting may
+only need the same treatment. It has not been retried.
 
 Also unavailable on the web client: editing DMs (the web menu only has Forward / Pin / Unsend), creating
 highlights on desktop, and muting chats (done over the Lightspeed WebSocket, which this client doesn't implement).

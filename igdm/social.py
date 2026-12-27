@@ -66,6 +66,20 @@ class SocialMixin:
     def unfollow(self, user: str):
         return self._rel("usePolarisUnfollowMutation", user, extra={"container_module": "profile", "nav_chain": None})
 
+    def block(self, user: str):
+        """Block a user (the website's usePolarisBlockManyMutation). They can no longer see or message the account."""
+        pk = self.user_id(user)
+        self.gql_query("usePolarisBlockManyMutation", "29556363407323540", "xdt_block_many",
+                       {"is_auto_block_enabled": None, "surface": None, "target_user_ids": [pk]},
+                       "https://www.instagram.com/")
+        return {"ok": True, "user_pk": pk, "blocking": True}
+
+    def unblock(self, user: str):
+        pk = self.user_id(user)
+        self.gql_query("usePolarisUnblockMutation", "29710869278598411", "xdt_unblock", {"target_user_id": pk},
+                       "https://www.instagram.com/")
+        return {"ok": True, "user_pk": pk, "blocking": False}
+
     def friendship(self, user: str):
         fs = (self.user_info(user) or {}).get("friendship_status") or {}
         keys = ("following", "followed_by", "blocking", "is_restricted", "muting", "is_muting_reel",

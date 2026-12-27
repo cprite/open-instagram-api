@@ -49,16 +49,25 @@ curl -N -H "$AUTH" "$API/events"
 A bot should follow `/events`, skip `is_from_me`, reconnect with backoff, and poll `GET /updates?since_ms=<last>` every
 few minutes as a fallback. `sender_fbid` is a messaging id, not a user id. Use `sender_username` with the user routes.
 
+**Block or unblock someone.** Blocking ends any follow between the two accounts; unblocking doesn't restore it.
+```bash
+curl -s -H "$AUTH" -X POST   "$API/users/$USERNAME/block"
+curl -s -H "$AUTH" -X DELETE "$API/users/$USERNAME/block"
+```
+
 **Does someone follow the account?**
 ```bash
 curl -s -H "$AUTH" "$API/users/$USERNAME/friendship"       # {"followed_by": true, "following": false, ...}
 ```
 
-**Publish a photo or carousel.** This is permanent: posts can't be deleted through the API.
+**Publish a photo, carousel, reel or story.** Public at once, so confirm with the user first.
 ```bash
 curl -s -H "$AUTH" -F files=@photo.jpg -F caption="Hello" "$API/media"               # one image
 curl -s -H "$AUTH" -F files=@1.jpg -F files=@2.jpg -F caption="..." "$API/media"     # 2-10 images = carousel
+curl -s -H "$AUTH" -F file=@clip.mp4 -F caption="Hello" "$API/reels"                 # reel: MP4, 3 s to 15 min; may take a minute
+curl -s -H "$AUTH" -F file=@story.jpg "$API/stories"                                 # photo story, gone after 24 hours
 curl -s -H "$AUTH" -X PATCH -H 'Content-Type: application/json' -d '{"caption":"fixed"}' "$API/media/$CODE"
+curl -s -H "$AUTH" -X DELETE "$API/media/$CODE"                                      # delete your own post, reel or story for good
 ```
 Images are converted to JPEG. Keep the aspect ratio between 4:5 and 1.91:1 (pad rather than crop) and the caption under 2200 characters.
 

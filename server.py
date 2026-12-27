@@ -277,6 +277,16 @@ def unfollow(user: str):
     return ig.unfollow(user)
 
 
+@app.post("/users/{user}/block", dependencies=A)
+def block_user(user: str):
+    return ig.block(user)
+
+
+@app.delete("/users/{user}/block", dependencies=A)
+def unblock_user(user: str):
+    return ig.unblock(user)
+
+
 @app.get("/users/{user}/friendship", dependencies=A)
 def friendship(user: str):
     return ig.friendship(user)

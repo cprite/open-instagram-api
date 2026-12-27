@@ -422,6 +422,16 @@ def follow_user(username: Username,
     return _call("DELETE" if unfollow else "POST", f"/users/{username}/follow")
 
 
+@mcp.tool(annotations=DESTRUCTIVE)
+def block_user(username: Username,
+               unblock: Annotated[bool, Field(description="True removes the block instead.")] = False) -> dict:
+    """Block a user as you, or unblock with unblock=True. A blocked user can't find your profile, see your posts or
+    message you, and isn't told. Blocking also ends any follow between the two accounts, and unblocking does NOT
+    bring it back, so confirm with the user first. Returns {"ok": true, "user_pk", "blocking"}; get_friendship
+    shows the current state."""
+    return _call("DELETE" if unblock else "POST", f"/users/{username}/block")
+
+
 @mcp.tool(annotations=WRITE)
 def comment_on_post(shortcode: Shortcode,
                     text: Annotated[str, Field(description="The comment text; @mentions and emoji work.")]) -> dict:

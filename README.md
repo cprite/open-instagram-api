@@ -20,8 +20,9 @@ posts and the messages your business receives.
 | Setup | Meta developer app, Facebook Page or Instagram login, App Review | export cookies, run `server.py` |
 | Your DMs | only business inboxes | yes, with realtime (~0.5 s) |
 | Other people's profiles and posts | basic data of other Business/Creator accounts only | any public account, plus stories, followers, likers |
-| Like, follow, save | no | yes |
+| Like, follow, save, block | no | yes |
 | Comment | on your own posts | on any post you can see |
+| Publish | photos, carousels, reels and stories, after App Review | photos, carousels, reels and photo stories; delete them again |
 | Cost | free, but tied to Meta's review rules | free, self-hosted, MIT |
 
 The trade-off: it's unofficial and uses your account's web session, so Instagram can change or block it at any time
@@ -87,6 +88,7 @@ Actions
 POST   /media/{shortcode}/like               like (DELETE to unlike)
 POST   /media/{shortcode}/save               save (DELETE to unsave)
 POST   /users/{username}/follow              follow (DELETE to unfollow)
+POST   /users/{username}/block               block (DELETE to unblock)
 POST   /media/{shortcode}/comments           comment {"text": "nice"}
 DELETE /media/{shortcode}/comments/{pk}      delete a comment
 POST   /media/{shortcode}/share              send a post/reel to a chat {"thread_id": "..."} or {"users": ["name"]}
@@ -123,9 +125,8 @@ data: {"type": "message", "message": {"id": "...", "kind": "reel", "text": null,
 The server holds one connection to Instagram's own realtime gateway (the WebSocket instagram.com listens on)
 and reconnects by itself.
 
-**Not supported:** blocking/restricting, deleting posts, publishing reels, stories and highlights, editing or muting
-messages. Instagram only accepts these from its own website code or app, not from a script. See
-[docs/PROTOCOL.md](docs/PROTOCOL.md).
+**Not supported:** restricting, video stories, highlights, and editing or muting messages. Instagram only
+accepts these from its own website code or app, not from a script. See [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 <sub>[↑ Back to top](#open-instagram-api)</sub>
 
@@ -150,9 +151,9 @@ npx skills add cprite/open-instagram-api                                     # a
 
 ### MCP server
 
-36 tools for MCP apps (Claude Desktop, Claude Code, Cursor and others): chats and messages, waiting for new DMs in
-realtime, profiles, posts, comments, likes, follows, sharing and publishing. Tools that can't be undone are marked as
-destructive, so the app asks before using them.
+37 tools for MCP apps (Claude Desktop, Claude Code, Cursor and others): chats and messages, waiting for new DMs in
+realtime, profiles, posts, comments, likes, follows, blocking, sharing, and publishing photos, carousels, reels and
+stories (and deleting them). Tools that can't be undone are marked as destructive, so the app asks before using them.
 
 Two commands, nothing to clone (needs [uv](https://docs.astral.sh/uv/); the package is
 [on PyPI](https://pypi.org/project/open-instagram-api/)):
