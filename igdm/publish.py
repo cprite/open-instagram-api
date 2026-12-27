@@ -28,9 +28,12 @@ def _upload_id() -> str:
 
 
 def _image_size(path: Path):
-    from PIL import Image
-    with Image.open(path) as im:
-        return im.size
+    from PIL import Image, UnidentifiedImageError
+    try:
+        with Image.open(path) as im:
+            return im.size
+    except UnidentifiedImageError:
+        raise IGError(f"{Path(path).name} is not an image this API can read (JPEG, PNG or WEBP)", 400)
 
 
 def _as_jpeg(path: Path) -> bytes:

@@ -109,10 +109,19 @@ def _start_api():
     return False
 
 
+def _rewind(files):
+    """Put every open upload back at its start. `files` is requests' dict or list form, or None."""
+    for item in (files.values() if isinstance(files, dict) else [v for _, v in files or []]):
+        handle = item[1] if isinstance(item, tuple) else item
+        if hasattr(handle, "seek"):
+            handle.seek(0)
+
+
 def _call(method, path, params=None, json_body=None, files=None, data=None, timeout=120):
     params = {k: v for k, v in (params or {}).items() if v is not None}
     for attempt in (1, 2):
         try:
+            _rewind(files)   # a retry after the API was started must not upload an already-read (empty) file
             r = requests.request(method, API + path, params=params, json=json_body, files=files, data=data,
                                  headers={"Authorization": f"Bearer {_token()}"}, timeout=timeout)
             break
