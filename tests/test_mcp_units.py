@@ -59,6 +59,28 @@ def main():
     assert seen["path"] == "/updates" and abs(seen["params"]["since_ms"] - (int(__import__("time").time() * 1000) - 600_000)) < 5_000
     print("get_new_messages window: ok")
 
+    import struct
+    try:
+        from igdm.publish import mp4_info
+    except ImportError:
+        sys.path.insert(0, ".")
+        from igdm.publish import mp4_info
+
+    def box(kind, payload):
+        return struct.pack(">I4s", 8 + len(payload), kind) + payload
+
+    mvhd = box(b"mvhd", bytes(12) + struct.pack(">II", 1000, 6500) + bytes(80))
+    video_tkhd = box(b"tkhd", bytes(76) + struct.pack(">II", 720 << 16, 1280 << 16))
+    audio_tkhd = box(b"tkhd", bytes(76) + struct.pack(">II", 0, 0))
+    movie = box(b"ftyp", b"isom" + bytes(4)) + box(b"moov", mvhd + box(b"trak", audio_tkhd) + box(b"trak", video_tkhd))
+    assert mp4_info(movie) == {"width": 720, "height": 1280, "duration_ms": 6500}
+    try:
+        mp4_info(b"not a video")
+        raise AssertionError("garbage was accepted as a video")
+    except Exception as e:
+        assert "could not read" in str(e)
+    print("mp4 header reader: ok")
+
 
 if __name__ == "__main__":
     main()

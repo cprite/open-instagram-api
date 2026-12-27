@@ -161,6 +161,25 @@ classic REST headers the same endpoint answers `{"payload": null}` and nothing h
 (`__dyn`, `__csr`, `__hblp`, `__hsdp`, `__sjsp`, `__s`) are not needed. The answer is
 `for (;;);{"__ar":1,"payload":{"did_delete":true,…}}`. Captured and verified in December 2026.
 
+### Publishing a reel
+
+The website's creation code (`PolarisAPIRuploadVideo`, `polarisVideoMergeUtils`, `polarisConfigureToClipsRetry`) does this:
+
+1. `POST https://i.instagram.com/rupload_igvideo/fb_uploader_<upload_id>` with the raw MP4 and the headers `Offset: 0`,
+   `X-Entity-Length`, `X-Entity-Name`, `X-IG-App-ID`, `X-ASBD-ID`, `X-Instagram-AJAX`, `X-Web-Session-ID` and
+   `X-Instagram-Rupload-Params`: `client-passthrough`, `is_clips_video`, `for_album`, `is_sidecar`, `media_type: 2`,
+   `upload_id`, the video's duration, height and width, `video_edit_params` (crop and trim), `video_format`,
+   `video_transform` and `provenance_metadata`. `extract_cover_frame: "1"` lets Instagram pick the cover.
+2. `POST /api/v1/media/configure_to_clips/` through the site's cometAsyncFetch wrapper: the ordinary REST headers,
+   the page tokens in the form, the same fields as a photo post plus `hide_from_profile_grid`,
+   `clips_creation_entry_point: "clips"` and `longform_clip_metadata`, and all of them again as
+   `signed_body: "SIGNATURE.<json>"`. The answer is `{"__ar":1,"payload":{…}}`. `payload.statusCode: 202` means the
+   video is still being processed; the site repeats the call with a growing pause (up to 20 times) until `payload.media`
+   arrives with `product_type: "clips"`.
+
+Sent as a plain REST call without the page tokens and `signed_body`, the same endpoint answers null. Verified in
+December 2026.
+
 ### Publishing a story
 
 The website's story code (`PolarisAPICreationFinalizeStory`) uploads the photo with the same
@@ -179,10 +198,11 @@ Some actions are accepted by Instagram only from its own page JavaScript. From a
 - block / unblock, restrict / unrestrict (`usePolarisBlockManyMutation`, `usePolarisUnblockMutation`, …). A web REST
   endpoint, `POST /api/v1/web/friendships/<pk>/block/`, does block, but there is no working way to undo it from a
   script, so the API leaves blocking out entirely
-- publishing a reel (`/api/v1/media/configure_to_clips/`)
 
-The failing endpoints answer in Meta's `for (;;);{"__ar":1,"payload":…}` envelope and carry per-request page fields
-(`__dyn`, `__csr`, `__hsdp`, …) that look like request-time integrity values.
+The failing endpoints answer in Meta's `for (;;);{"__ar":1,"payload":…}` envelope. Deleting a post and publishing a
+reel were on this list until December 2026: both work once the request has the website's own form (see the sections
+above), and the per-request page fields (`__dyn`, `__csr`, `__hsdp`, …) turned out not to be needed. Blocking has not
+been retried that way yet.
 
 Also unavailable on the web client: editing DMs (the web menu only has Forward / Pin / Unsend), creating
 highlights on desktop, and muting chats (done over the Lightspeed WebSocket, which this client doesn't implement).

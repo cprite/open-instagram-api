@@ -499,6 +499,42 @@ class IGDirect:
         self._persist_cookies()
         return j["payload"]
 
+    def comet_api_post(self, path: str, body: dict):
+        """POST an /api/v1/ endpoint through the website's cometAsyncFetch wrapper: the ordinary REST headers plus
+        the page tokens in the form, the fields repeated as `signed_body`, and a `{"__ar":1,"payload"}` answer.
+        The site publishes reels this way. Returns (payload, http_status)."""
+        self.bootstrap()
+        with self.lock:
+            wait = WRITE_MIN_INTERVAL - (time.time() - self._last_write)
+            if wait > 0:
+                time.sleep(wait + random.uniform(0, 0.8))
+            t = self.tokens
+            dt = t.get("fb_dtsg_full") or t["fb_dtsg"]
+            data = {"__d": "www", "__user": "0", "__a": "1", "__req": format(random.randint(1, 60), "x"),
+                    "__hs": t["hs"], "dpr": "1", "__ccg": "EXCELLENT", "__rev": t["rev"], "__hsi": t["hsi"],
+                    "__comet_req": "7", "fb_dtsg": dt, "jazoest": "2" + str(sum(map(ord, dt))), "lsd": t["lsd"],
+                    "__spin_r": t["rev"], "__spin_b": t["spin_b"], "__spin_t": t["spin_t"], **body,
+                    "signed_body": "SIGNATURE." + json.dumps(body, separators=(",", ":"))}
+            h = {"X-CSRFToken": self.s.cookies.get("csrftoken", domain=".instagram.com") or "", "X-IG-App-ID": APP_ID,
+                 "X-IG-WWW-Claim": self.state.get("www_claim", "0"), "X-Requested-With": "XMLHttpRequest",
+                 "X-Instagram-AJAX": str(t["rev"]), "X-FB-LSD": t["lsd"], "Origin": "https://www.instagram.com",
+                 "Referer": "https://www.instagram.com/", "Sec-Fetch-Site": "same-origin", "Sec-Fetch-Mode": "cors",
+                 "Sec-Fetch-Dest": "empty"}
+            r = self.s.post("https://www.instagram.com/api/v1/" + path.lstrip("/"), data=data, headers=h, timeout=60,
+                            allow_redirects=False)
+            self._last_write = time.time()
+        if r.status_code in (301, 302) and "login" in (r.headers.get("location") or ""):
+            raise SessionExpired(f"{path}: {r.status_code}")
+        text = r.text[9:] if r.text.startswith("for (;;);") else r.text
+        try:
+            j = json.loads(text)
+        except ValueError:
+            raise IGError(f"{path}: HTTP {r.status_code}, not JSON", 502, r.text[:200])
+        if j.get("error") or j.get("payload") is None:
+            raise IGError(f"{path}: Instagram refused the request ({j.get('errorSummary') or 'empty answer'})", 502, j)
+        self._persist_cookies()
+        return j["payload"], r.status_code
+
     def rupload(self, kind: str, upload_id: str, blob: bytes, params: dict, content_type: str | None):
         """POST raw bytes to /rupload_igphoto|igvideo/fb_uploader_<upload_id> (the web upload endpoint)."""
         self.bootstrap()

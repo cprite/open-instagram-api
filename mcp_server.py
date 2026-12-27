@@ -458,8 +458,8 @@ def publish_post(image_paths: Annotated[list[str], Field(
                  caption: Annotated[str, Field(description="Post caption; hashtags and @mentions work. May be empty.")] = "") -> dict:
     """Publish a photo post (1 image) or carousel (2-10 images) on your profile, visible to your followers at once.
     Public at once, so show the user the images and caption and get a clear yes first. Returns {"code", "url"} of
-    the new post; keep the code if it may need delete_post later. For a story use publish_story. Videos and reels
-    aren't supported."""
+    the new post; keep the code if it may need delete_post later. For a video use publish_reel, for a story
+    publish_story."""
     if not 1 <= len(image_paths) <= 10:
         raise RuntimeError("Give 1 to 10 images.")
     paths = [_file(p) for p in image_paths]
@@ -472,11 +472,25 @@ def publish_post(image_paths: Annotated[list[str], Field(
             h.close()
 
 
+@mcp.tool(annotations=DESTRUCTIVE)
+def publish_reel(video_path: Annotated[str, Field(
+                     description="Path of one MP4 file on this machine (H.264 video, AAC audio), 3 seconds to 15 minutes. "
+                                 "Vertical 9:16 fills the screen.")],
+                 caption: Annotated[str, Field(description="Reel caption; hashtags and @mentions work. May be empty.")] = "") -> dict:
+    """Publish a video as a reel on your profile, public at once. Instagram picks the cover frame; no music, stickers
+    or trimming. It can take up to a minute or two while Instagram processes the video, so wait for the answer.
+    Show the user the video and caption and get a clear yes first. Returns {"code", "url"}; keep the code if it may
+    need delete_post later."""
+    p = _file(video_path)
+    with open(p, "rb") as f:
+        return _call("POST", "/reels", files={"file": (p.name, f)}, data={"caption": caption}, timeout=900)
+
+
 @mcp.tool(annotations=WRITE)
 def publish_story(image_path: Annotated[str, Field(
         description="Path of one JPEG or PNG on this machine. Portrait 9:16 (1080x1920) fills the screen.")]) -> dict:
     """Publish one photo as a story on your account. Followers see it at once and it disappears after 24 hours.
-    No caption, stickers or links, and no video. Show the user the image and get a clear yes first.
+    No caption, stickers or links, and photos only (no video stories). Show the user the image and get a clear yes first.
     Returns {"ok", "media_pk", "code"}; pass the code to delete_post to remove the story early."""
     p = _file(image_path)
     with open(p, "rb") as f:

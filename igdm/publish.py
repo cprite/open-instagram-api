@@ -36,6 +36,45 @@ def _image_size(path: Path):
         raise IGError(f"{Path(path).name} is not an image this API can read (JPEG, PNG or WEBP)", 400)
 
 
+def mp4_info(data: bytes) -> dict:
+    """Width, height and duration (ms) of an MP4/MOV file, read from its header boxes (moov/mvhd and the video
+    track's tkhd). No external tools needed."""
+    import struct
+
+    def boxes(buf, start, end):
+        i = start
+        while i + 8 <= end:
+            size, kind = struct.unpack(">I4s", buf[i:i + 8])
+            head = 8
+            if size == 1:
+                size, head = struct.unpack(">Q", buf[i + 8:i + 16])[0], 16
+            elif size == 0:
+                size = end - i
+            if size < head:
+                return
+            yield kind, i + head, i + size
+            i += size
+
+    duration_ms, width, height = 0, 0, 0
+    for kind, a, b in boxes(data, 0, len(data)):
+        if kind != b"moov":
+            continue
+        for k2, a2, b2 in boxes(data, a, b):
+            if k2 == b"mvhd":
+                v = data[a2]
+                timescale, duration = struct.unpack(">IQ" if v == 1 else ">II", data[a2 + (20 if v == 1 else 12):a2 + (32 if v == 1 else 20)])
+                duration_ms = int(duration * 1000 / timescale) if timescale else 0
+            elif k2 == b"trak":
+                for k3, a3, b3 in boxes(data, a2, b2):
+                    if k3 == b"tkhd":
+                        w, h = struct.unpack(">II", data[b3 - 8:b3])
+                        if w >> 16 and h >> 16:
+                            width, height = w >> 16, h >> 16
+    if not (duration_ms and width and height):
+        raise IGError("could not read the video's size and length; give an MP4 (H.264 video, AAC audio)", 400)
+    return {"width": width, "height": height, "duration_ms": duration_ms}
+
+
 def _as_jpeg(path: Path) -> bytes:
     """Instagram's web uploader sends JPEG; convert anything else (PNG, WEBP…)."""
     from PIL import Image
@@ -79,6 +118,56 @@ class PublishMixin:
             raise IGError("story publish returned no media", 502, j)
         return {"ok": True, "media_pk": str(m["pk"]), "code": m.get("code"), "product_type": m.get("product_type"),
                 "expires_in_hours": 24}
+
+    def post_reel(self, path: str, caption: str = ""):
+        """Publish an MP4 as a reel. Upload to i.instagram.com/rupload_igvideo (Instagram picks the cover frame),
+        then configure_to_clips, repeated while Instagram answers 202 "still processing"."""
+        import random
+        import string
+        from .client import APP_ID, ASBD_ID
+        blob = Path(path).read_bytes()
+        info = mp4_info(blob)
+        if not 3_000 <= info["duration_ms"] <= 15 * 60_000:
+            raise IGError("a reel must be between 3 seconds and 15 minutes long", 400)
+        self.bootstrap()
+        uid, name = _upload_id(), None
+        name = f"fb_uploader_{uid}"
+        params = {"client-passthrough": "1", "is_clips_video": "1", "extract_cover_frame": "1", "for_album": False,
+                  "is_sidecar": "0", "media_type": 2, "upload_id": uid, "upload_media_duration_ms": info["duration_ms"],
+                  "upload_media_height": info["height"], "upload_media_width": info["width"],
+                  "video_edit_params": {"crop_height": info["height"], "crop_width": info["width"], "crop_x1": 0,
+                                        "crop_y1": 0, "mute": False, "trim_end": info["duration_ms"] / 1000,
+                                        "trim_start": 0},
+                  "video_format": "video/mp4", "video_transform": None, "provenance_metadata": PROVENANCE}
+        session_id = ":" + ":".join("".join(random.choices(string.ascii_lowercase + string.digits, k=6)) for _ in range(2))
+        headers = {"Offset": "0", "X-Entity-Length": str(len(blob)), "X-Entity-Name": name,
+                   "X-Instagram-Rupload-Params": json.dumps(params, separators=(",", ":")), "X-IG-App-ID": APP_ID,
+                   "X-ASBD-ID": ASBD_ID, "X-Instagram-AJAX": str(self.tokens.get("rev") or ""),
+                   "X-Web-Session-ID": session_id, "X-IG-Max-Touch-Points": "0",
+                   "Origin": "https://www.instagram.com", "Referer": "https://www.instagram.com/"}
+        with self.lock:
+            r = self.s.post(f"https://i.instagram.com/rupload_igvideo/{name}", data=blob, headers=headers, timeout=600)
+        try:
+            up = r.json()
+        except ValueError:
+            raise IGError(f"video upload HTTP {r.status_code}", 502, r.text[:200])
+        if up.get("status") != "ok":
+            raise IGError("video upload failed", 502, up)
+        body = {"archive_only": "false", "caption": caption, "clips_share_preview_to_feed": "1", "disable_comments": "0",
+                "disable_oa_reuse": "false", "like_and_view_counts_disabled": "0", "media_share_flow": "creation_flow",
+                "source_type": "library", "upload_id": uid, "video_subtitles_enabled": "0",
+                "hide_from_profile_grid": "0", "clips_creation_entry_point": "clips", "longform_clip_metadata": "{}"}
+        payload = {}
+        for attempt in range(20):                      # the website retries up to 20 times while the video is processed
+            payload, _ = self.comet_api_post("media/configure_to_clips/", body)
+            if payload.get("statusCode") != 202:
+                break
+            time.sleep(min(3 * 2 ** attempt, 64))
+        m = payload.get("media") or {}
+        if not m.get("pk"):
+            raise IGError("reel publish returned no media (still processing or refused)", 502, payload)
+        return {"code": m.get("code"), "pk": str(m["pk"]), "id": m.get("id"), "product_type": m.get("product_type"),
+                "url": f"https://www.instagram.com/reel/{m.get('code')}/"}
 
     def post_carousel(self, paths: list[str], caption: str = ""):
         if not 2 <= len(paths) <= 10:
