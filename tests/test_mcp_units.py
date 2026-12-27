@@ -81,6 +81,45 @@ def main():
         assert "could not read" in str(e)
     print("mp4 header reader: ok")
 
+    # Merged tools: one tool, several jobs. Each job must reach its own route, and a wrong call must fail locally.
+    import tempfile
+    calls = []
+    m._call = lambda method, path, params=None, **kw: calls.append((method, path)) or {"ok": True, "message_id": "mid.1"}
+    with tempfile.TemporaryDirectory() as td:
+        img, vid = f"{td}/a.jpg", f"{td}/v.mp4"
+        for name in (img, vid):
+            open(name, "wb").write(b"x")
+        m.list_threads(); m.list_threads(unread_only=True)
+        m.send_message("1", text="hi"); m.send_message("1", photo_path=img)
+        both = m.send_message("1", text="hi", photo_path=img)
+        assert set(both) == {"photo", "text"}
+        m.get_user_media("nasa"); m.get_user_media("nasa", kind="reels"); m.get_user_media("nasa", kind="stories")
+        m.publish("post", [img], "c"); m.publish("reel", [vid], "c"); m.publish("story", [img])
+        m.delete("post", shortcode="C1"); m.delete("comment", shortcode="C1", comment_pk="9")
+        m.delete("message", thread_id="1", message_id="mid.1")
+        m.update_profile(biography="b"); m.update_profile(photo_path=img)
+        m.follow_user("nasa"); m.follow_user("nasa", unfollow=True); m.block_user("nasa"); m.block_user("nasa", unblock=True)
+        expected = [("GET", "/threads"), ("GET", "/unread"), ("POST", "/threads/1/messages"), ("POST", "/threads/1/photos"),
+                    ("POST", "/threads/1/photos"), ("POST", "/threads/1/messages"), ("GET", "/users/nasa/posts"),
+                    ("GET", "/users/nasa/reels"), ("GET", "/users/nasa/stories"), ("POST", "/media"), ("POST", "/reels"),
+                    ("POST", "/stories"), ("DELETE", "/media/C1"), ("DELETE", "/media/C1/comments/9"),
+                    ("DELETE", "/threads/1/messages/mid.1"), ("PATCH", "/account"), ("PUT", "/account/photo"),
+                    ("POST", "/users/nasa/follow"), ("DELETE", "/users/nasa/follow"), ("POST", "/users/nasa/block"),
+                    ("DELETE", "/users/nasa/block")]
+        assert calls == expected, [c for c in zip(calls, expected) if c[0] != c[1]][:3]
+        before = len(calls)
+        for bad in (lambda: m.send_message("1"), lambda: m.delete("comment", shortcode="C1"),
+                    lambda: m.delete("message", thread_id="1"), lambda: m.delete("post"),
+                    lambda: m.publish("story", [img], "a caption"), lambda: m.publish("reel", [vid, vid]),
+                    lambda: m.update_profile()):
+            try:
+                bad()
+                raise AssertionError("a wrong call was accepted")
+            except RuntimeError:
+                pass
+        assert len(calls) == before, "a wrong call reached the API"
+    print("merged tools: ok")
+
 
 if __name__ == "__main__":
     main()

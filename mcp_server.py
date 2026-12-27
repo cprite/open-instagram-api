@@ -37,7 +37,7 @@ API = os.environ.get("IGDM_API", "http://127.0.0.1:8765").rstrip("/")
 
 mcp = FastMCP("open-instagram-api", instructions=(
     "Tools for one personal Instagram account, through a self-hosted Open Instagram API server. "
-    "Chats are identified by thread_id (the thread_fbid from list_threads or unread_threads); posts and reels by "
+    "Chats are identified by thread_id (the thread_fbid from list_threads); posts and reels by "
     "shortcode (the `code` field in results, or the part after /p/ or /reel/ in a URL); users by username without @. "
     "Paged results return next_cursor: pass it back as cursor for the next page (null = no more). "
     "Ask the user before anything that sends messages, posts, comments, follows or changes the profile: "
@@ -52,12 +52,12 @@ IDEMPOTENT = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempote
 DESTRUCTIVE = ToolAnnotations(readOnlyHint=False, destructiveHint=True, openWorldHint=True)
 
 # shared parameter types
-ThreadId = Annotated[str, Field(description="The chat's thread_fbid, as returned by list_threads or unread_threads.")]
+ThreadId = Annotated[str, Field(description="The chat's thread_fbid, as returned by list_threads.")]
 Username = Annotated[str, Field(description="Instagram username without the @, e.g. 'nasa'. A numeric user id also works.")]
 Shortcode = Annotated[str, Field(description="The post's or reel's shortcode: the `code` field in results, or the "
                                              "part after /p/ or /reel/ in its URL (e.g. 'C9xYz12AbCd').")]
 Cursor = Annotated[str | None, Field(description="next_cursor from the previous page of this same call; omit for the first page.")]
-MessageId = Annotated[str, Field(description="The message's `id` from read_messages, get_new_messages or wait_for_messages.")]
+MessageId = Annotated[str, Field(description="The message's `id` from read_messages or get_new_messages.")]
 
 
 # ------------------------------------------------------------------ talking to the local API
@@ -151,20 +151,20 @@ def _file(path):
 # ------------------------------------------------------------------ messages
 @mcp.tool(annotations=READ)
 def list_threads(folder: Annotated[Literal["inbox", "requests"], Field(
-        description="'inbox' = normal chats; 'requests' = message requests from people you don't follow.")] = "inbox") -> dict:
-    """List your DM chats, newest activity first (about 20).
-    Returns {"threads": [{thread_fbid, thread_id, title, is_group, folder, users, last_activity_ms, last_message}]}. Use a chat's
-    thread_fbid as thread_id in the other message tools. To see only chats waiting for your reply, use unread_threads."""
+        description="'inbox' = normal chats; 'requests' = message requests from people you don't follow. "
+                    "Ignored when unread_only is true.")] = "inbox",
+                 unread_only: Annotated[bool, Field(
+                     description="True returns only chats waiting for YOUR reply (their newest message is from someone "
+                                 "else), from the inbox and the requests together.")] = False) -> dict:
+    """List your DM chats, OR only the ones waiting for your reply: this one tool does both.
+    Default: the chats of one folder, newest activity first (about 20), as {"threads": [{thread_fbid, thread_id,
+    title, is_group, folder, users, last_activity_ms, last_message}]}.
+    With unread_only=true (use it for "who's waiting for me?"): {"awaiting_reply_inbox": n,
+    "awaiting_reply_requests": n, "inbox": [{thread_fbid, title, last_activity_ms, snippet}], "requests": [...]}.
+    Use a chat's thread_fbid as thread_id in the other message tools."""
+    if unread_only:
+        return _call("GET", "/unread")
     return _call("GET", "/threads", {"folder": folder})
-
-
-@mcp.tool(annotations=READ)
-def unread_threads() -> dict:
-    """Chats waiting for your reply: those whose newest message was sent by someone else, from both the inbox and
-    message requests. Returns {"awaiting_reply_inbox": n, "awaiting_reply_requests": n, "inbox": [{thread_fbid, title,
-    last_activity_ms, snippet}], "requests": [...]}.
-    Use it to answer "who's waiting for me?"; use list_threads to browse all chats."""
-    return _call("GET", "/unread")
 
 
 @mcp.tool(annotations=READ)
@@ -178,30 +178,30 @@ def read_messages(thread_id: ThreadId, cursor: Cursor = None) -> dict:
 
 @mcp.tool(annotations=WRITE)
 def send_message(thread_id: ThreadId,
-                 text: Annotated[str, Field(description="The message text, 1-4000 characters. Emoji are fine.")],
+                 text: Annotated[str | None, Field(
+                     description="The message text, 1-4000 characters. Emoji are fine. Omit to send only a photo.")] = None,
+                 photo_path: Annotated[str | None, Field(
+                     description="Path of a JPEG or PNG file on the machine running this server (~ is expanded) to send "
+                                 "as a photo. Omit to send only text.")] = None,
                  reply_to_message_id: Annotated[str | None, Field(
-                     description="Optional: the id of a message in this chat to reply to (shown as a quoted reply).")] = None) -> dict:
-    """Send a text message to a chat as you. The recipient sees it immediately; there's no draft.
-    Returns {"message_id", "timestamp_ms"}; keep message_id if you may need unsend_message. For an image use send_photo; to forward a post
-    use share_post. Confirm the wording with the user before sending on their behalf."""
-    return _call("POST", f"/threads/{thread_id}/messages", json_body={"text": text, "reply_to_message_id": reply_to_message_id})
-
-
-@mcp.tool(annotations=WRITE)
-def send_photo(thread_id: ThreadId,
-               path: Annotated[str, Field(description="Path of a JPEG or PNG file on the machine running this server (~ is expanded).")]) -> dict:
-    """Send an image file to a chat as you. Returns the sent message's details. For text use send_message; to send an
-    existing Instagram post or reel use share_post. Confirm with the user before sending."""
-    p = _file(path)
-    with open(p, "rb") as f:
-        return _call("POST", f"/threads/{thread_id}/photos", files={"file": (p.name, f)})
-
-
-@mcp.tool(annotations=DESTRUCTIVE)
-def unsend_message(thread_id: ThreadId, message_id: MessageId) -> dict:
-    """Unsend one of YOUR OWN messages: it disappears for everyone in the chat. Can't be undone. Other people's
-    messages can't be unsent. Returns {"ok": true} on success."""
-    return _call("DELETE", f"/threads/{thread_id}/messages/{message_id}")
+                     description="Optional: the id of a message in this chat to reply to (shown as a quoted reply). "
+                                 "Applies to the text.")] = None) -> dict:
+    """Send a text message, a photo, or both to a chat as you: this one tool does all three. Give `text`,
+    `photo_path`, or both (the photo goes first, then the text). The recipient sees it immediately; there's no draft.
+    Returns {"message_id", "timestamp_ms"} for a single send, or {"photo": {...}, "text": {...}} for both; keep
+    message_id if you may need to unsend it with delete. To forward an Instagram post or reel use share_post.
+    Confirm the wording with the user before sending on their behalf."""
+    if not (text and text.strip()) and not photo_path:
+        raise RuntimeError("Give text, photo_path, or both.")
+    sent = {}
+    if photo_path:
+        p = _file(photo_path)
+        with open(p, "rb") as f:
+            sent["photo"] = _call("POST", f"/threads/{thread_id}/photos", files={"file": (p.name, f)})
+    if text and text.strip():
+        sent["text"] = _call("POST", f"/threads/{thread_id}/messages",
+                             json_body={"text": text, "reply_to_message_id": reply_to_message_id})
+    return sent if len(sent) == 2 else next(iter(sent.values()))
 
 
 @mcp.tool(annotations=IDEMPOTENT)
@@ -237,12 +237,21 @@ def get_new_messages(
         since_ms: Annotated[int | None, Field(
             description="Alternative to minutes, for polling: epoch milliseconds, only messages newer than this are "
                         "returned. Pass the newest timestamp_ms you've already seen. Avoid 0: it re-reads every chat.",
-            ge=0)] = None) -> dict:
-    """Check for incoming messages across all chats without waiting (returns immediately). Give `minutes` for a
-    look-back window, or `since_ms` to continue from the last message you saw; with neither, the last 60 minutes.
-    Returns {"messages": [...], "since_ms"}: messages from other people, oldest first, with the same fields as
-    read_messages plus thread_fbid; an empty list means nothing new. To block until the next message arrives
-    instead, use wait_for_messages."""
+            ge=0)] = None,
+        wait_seconds: Annotated[int, Field(
+            description="0 (default) answers at once. 1-300 WAITS that long for the NEXT incoming message instead and "
+                        "returns it the moment it arrives; minutes and since_ms are then ignored.", ge=0, le=300)] = 0) -> dict:
+    """Check for incoming DMs across all chats, OR wait for the next one: this one tool does both.
+    Default (wait_seconds=0): returns immediately with the messages from other people in a look-back window. Give
+    `minutes`, or `since_ms` to continue from the last message you saw; with neither, the last 60 minutes.
+    Returns {"messages": [...], "since_ms"}, oldest first, with the same fields as read_messages plus thread_fbid; an
+    empty list means nothing new.
+    With wait_seconds=N: blocks on the realtime stream until the next incoming DM (usually delivered within a
+    second) and returns {"messages": [message], "timed_out": false}, or {"messages": [], "timed_out": true} if
+    nothing came in during that time (tell the person "no new message arrived", not the field name). Your own
+    messages are skipped."""
+    if wait_seconds:
+        return _wait_for_message(wait_seconds)
     return _call("GET", "/updates", {"since_ms": _since_ms(minutes, since_ms)})
 
 
@@ -254,13 +263,8 @@ def _since_ms(minutes, since_ms, now_ms=None):
     return now_ms - max(1, min(int(minutes or 60), 1440)) * 60_000
 
 
-@mcp.tool(annotations=READ)
-def wait_for_messages(seconds: Annotated[int, Field(
-        description="How long to wait, 1-300 seconds (default 60).", ge=1, le=300)] = 60) -> dict:
-    """Wait on the realtime stream for the next incoming DM (any chat) and return it the moment it arrives, usually
-    within a second. Your own messages are skipped. Returns {"messages": [message], "timed_out": false}, or
-    {"messages": [], "timed_out": true} if nothing came in during that time (tell the person "no new message
-    arrived", not the field name). Use get_new_messages to check without waiting."""
+def _wait_for_message(seconds):
+    """Block on the realtime stream until the next incoming DM or until `seconds` have passed."""
     seconds = max(1, min(int(seconds), 300))
     deadline, connected = time.time() + seconds, False
     for attempt in (1, 2):
@@ -302,33 +306,30 @@ def get_profile(username: Username) -> dict:
     """Look up one account's public profile by username. Returns username, full_name, biography, external_url,
     bio_links, follower_count, following_count, media_count, is_private, is_verified, is_business, category,
     has_story, profile picture URLs and friendship_status (whether you follow each other). For your own account's
-    editable settings use get_my_account; for their posts use get_user_posts. Private accounts show counts but not posts."""
+    editable settings use get_my_account; for their posts, reels or stories use get_user_media. Private accounts show counts but not posts."""
     return _call("GET", f"/users/{username}")
 
 
 @mcp.tool(annotations=READ)
-def get_user_posts(username: Username, cursor: Cursor = None,
-                   count: Annotated[int, Field(description="Posts per page, 6-50 (default 12).", ge=6, le=50)] = 12) -> dict:
-    """A user's feed posts (photos, carousels, videos and reels shown on the grid), newest first.
-    Returns {"items": [{code, url, kind, taken_at, caption, like_count, comment_count, image_url, video_url,
-    carousel, ...}], "next_cursor"}. Only reels: get_user_reels. One post in detail: get_post. Empty for private
-    accounts you don't follow."""
+def get_user_media(username: Username,
+                   kind: Annotated[Literal["posts", "reels", "stories"], Field(
+                       description="'posts' = everything on the profile grid (photos, carousels, videos, reels); "
+                                   "'reels' = only the Reels tab; 'stories' = stories that are live right now.")] = "posts",
+                   cursor: Cursor = None,
+                   count: Annotated[int, Field(description="Items per page, 1-50 (default 12). Not used for stories.",
+                                               ge=1, le=50)] = 12) -> dict:
+    """A user's posts, reels OR stories: this one tool does all three, chosen with `kind`. Newest first.
+    posts: {"items": [{code, url, kind, taken_at, caption, like_count, comment_count, image_url, video_url,
+    carousel, ...}], "next_cursor"}.
+    reels: the same shape with play_count.
+    stories: {"items": [{pk, kind (photo/video), image_url, video_url, taken_at, expiring_at}]}, empty when none are
+    live (they expire after 24 h); no paging.
+    One post in detail: get_post. Empty for private accounts you don't follow."""
+    if kind == "stories":
+        return _call("GET", f"/users/{username}/stories")
+    if kind == "reels":
+        return _call("GET", f"/users/{username}/reels", {"cursor": cursor, "count": max(1, min(count, 50))})
     return _call("GET", f"/users/{username}/posts", {"cursor": cursor, "count": max(6, min(count, 50))})
-
-
-@mcp.tool(annotations=READ)
-def get_user_reels(username: Username, cursor: Cursor = None,
-                   count: Annotated[int, Field(description="Reels per page, 1-50 (default 12).", ge=1, le=50)] = 12) -> dict:
-    """Only a user's reels (their Reels tab), newest first, with play_count, caption, video_url and like/comment
-    counts. Returns {"items": [...], "next_cursor"}. For all post types use get_user_posts."""
-    return _call("GET", f"/users/{username}/reels", {"cursor": cursor, "count": max(1, min(count, 50))})
-
-
-@mcp.tool(annotations=READ)
-def get_user_stories(username: Username) -> dict:
-    """A user's stories that are live right now (they expire after 24 h). Returns {"items": [{pk, kind (photo/video),
-    image_url, video_url, taken_at, expiring_at}]}, empty if none are live. Private accounts: only if you follow them."""
-    return _call("GET", f"/users/{username}/stories")
 
 
 @mcp.tool(annotations=READ)
@@ -364,7 +365,7 @@ def get_comments(shortcode: Shortcode, cursor: Cursor = None,
                  sort: Annotated[Literal["popular", "newest"], Field(
                      description="'popular' = Instagram's ranking (default); 'newest' = most recent first.")] = "popular") -> dict:
     """Top-level comments on a post or reel. Returns {"items": [{pk, text, created_at, user, like_count,
-    reply_count, is_pinned}], "next_cursor"}. A comment's pk is what delete_comment needs (for your own comments).
+    reply_count, is_pinned}], "next_cursor"}. A comment's pk is what delete (kind='comment') needs, for your own comments.
     Replies under a comment are not included; reply_count tells how many there are."""
     return _call("GET", f"/media/{shortcode}/comments", {"cursor": cursor, "sort": sort})
 
@@ -376,7 +377,7 @@ def get_feed(feed: Annotated[Literal["timeline", "reels", "explore"], Field(
              cursor: Cursor = None) -> dict:
     """What your account sees in the app: the home feed, the Reels tab or the Explore page. Returns
     {"items": [posts with code, kind, caption, user, like_count, image_url, ...], "next_cursor"}. For one person's
-    posts use get_user_posts; for a topic use get_hashtag."""
+    posts use get_user_media; for a topic use get_hashtag."""
     return _call("GET", f"/feed/{feed}", {"cursor": cursor})
 
 
@@ -441,16 +442,8 @@ def block_user(username: Username,
 def comment_on_post(shortcode: Shortcode,
                     text: Annotated[str, Field(description="The comment text; @mentions and emoji work.")]) -> dict:
     """Post a public comment as you on a post or reel (the author is notified). Returns {"comment_pk", ...}: keep it
-    to delete the comment later with delete_comment. Confirm the wording with the user first."""
+    to delete the comment later with delete (kind='comment'). Confirm the wording with the user first."""
     return _call("POST", f"/media/{shortcode}/comments", json_body={"text": text})
-
-
-@mcp.tool(annotations=DESTRUCTIVE)
-def delete_comment(shortcode: Shortcode,
-                   comment_pk: Annotated[str, Field(description="The comment's pk: from comment_on_post, or the `pk` "
-                                                                "of your comment in get_comments.")]) -> dict:
-    """Permanently delete one of YOUR comments (or a comment on your own post). Can't be undone. Returns {"ok": true}."""
-    return _call("DELETE", f"/media/{shortcode}/comments/{comment_pk}")
 
 
 @mcp.tool(annotations=WRITE)
@@ -467,58 +460,77 @@ def share_post(shortcode: Shortcode,
 
 # ------------------------------------------------------------------ publishing and account
 @mcp.tool(annotations=DESTRUCTIVE)
-def publish_post(image_paths: Annotated[list[str], Field(
-                     description="1 image path = photo post; 2-10 = carousel in this order. JPEG or PNG files on this machine.",
-                     min_length=1, max_length=10)],
-                 caption: Annotated[str, Field(description="Post caption; hashtags and @mentions work. May be empty.")] = "") -> dict:
-    """Publish a photo post (1 image) or carousel (2-10 images) on your profile, visible to your followers at once.
-    Public at once, so show the user the images and caption and get a clear yes first. Returns {"code", "url"} of
-    the new post; keep the code if it may need delete_post later. For a video use publish_reel, for a story
-    publish_story."""
-    if not 1 <= len(image_paths) <= 10:
-        raise RuntimeError("Give 1 to 10 images.")
-    paths = [_file(p) for p in image_paths]
-    handles = [open(p, "rb") for p in paths]
-    try:
-        return _call("POST", "/media", files=[("files", (p.name, h)) for p, h in zip(paths, handles)],
-                     data={"caption": caption}, timeout=300)
-    finally:
-        for h in handles:
-            h.close()
+def publish(kind: Annotated[Literal["post", "reel", "story"], Field(
+                description="'post' = photo post (1 image) or carousel (2-10 images); 'reel' = one MP4 video; "
+                            "'story' = one photo that disappears after 24 hours.")],
+            files: Annotated[list[str], Field(
+                description="Paths of files on this machine. post: 1-10 JPEG or PNG images, carousel in this order. "
+                            "reel: exactly one MP4 (H.264 video, AAC audio), 3 seconds to 15 minutes, vertical 9:16 "
+                            "fills the screen. story: exactly one JPEG or PNG, portrait 9:16 (1080x1920) fills the "
+                            "screen.", min_length=1, max_length=10)],
+            caption: Annotated[str, Field(
+                description="Caption for a post or reel; hashtags and @mentions work. May be empty. Stories have no "
+                            "caption: leave it empty.")] = "") -> dict:
+    """Publish a post, a reel OR a story on your profile: this one tool does all three, chosen with `kind`.
+    Everything is public at once, so show the user the files and caption and get a clear yes first.
+    post: photo or carousel. reel: Instagram picks the cover frame, no music or trimming, and it can take a minute
+    or two while the video is processed, so wait for the answer. story: photos only, no stickers or links, gone
+    after 24 hours.
+    Returns {"code", "url"} (story: {"ok", "media_pk", "code"}); keep the code, it is what delete needs to remove
+    the item again."""
+    paths = [_file(p) for p in files]
+    if kind == "post":
+        handles = [open(p, "rb") for p in paths]
+        try:
+            return _call("POST", "/media", files=[("files", (p.name, h)) for p, h in zip(paths, handles)],
+                         data={"caption": caption}, timeout=300)
+        finally:
+            for h in handles:
+                h.close()
+    if len(paths) != 1:
+        raise RuntimeError(f"A {kind} takes exactly one file.")
+    with open(paths[0], "rb") as f:
+        if kind == "reel":
+            return _call("POST", "/reels", files={"file": (paths[0].name, f)}, data={"caption": caption}, timeout=900)
+        if caption.strip():
+            raise RuntimeError("Stories have no caption; leave it empty.")
+        return _call("POST", "/stories", files={"file": (paths[0].name, f)})
 
 
 @mcp.tool(annotations=DESTRUCTIVE)
-def publish_reel(video_path: Annotated[str, Field(
-                     description="Path of one MP4 file on this machine (H.264 video, AAC audio), 3 seconds to 15 minutes. "
-                                 "Vertical 9:16 fills the screen.")],
-                 caption: Annotated[str, Field(description="Reel caption; hashtags and @mentions work. May be empty.")] = "") -> dict:
-    """Publish a video as a reel on your profile, public at once. Instagram picks the cover frame; no music, stickers
-    or trimming. It can take up to a minute or two while Instagram processes the video, so wait for the answer.
-    Show the user the video and caption and get a clear yes first. Returns {"code", "url"}; keep the code if it may
-    need delete_post later."""
-    p = _file(video_path)
-    with open(p, "rb") as f:
-        return _call("POST", "/reels", files={"file": (p.name, f)}, data={"caption": caption}, timeout=900)
-
-
-@mcp.tool(annotations=WRITE)
-def publish_story(image_path: Annotated[str, Field(
-        description="Path of one JPEG or PNG on this machine. Portrait 9:16 (1080x1920) fills the screen.")]) -> dict:
-    """Publish one photo as a story on your account. Followers see it at once and it disappears after 24 hours.
-    No caption, stickers or links, and photos only (no video stories). Show the user the image and get a clear yes first.
-    Returns {"ok", "media_pk", "code"}; pass the code to delete_post to remove the story early."""
-    p = _file(image_path)
-    with open(p, "rb") as f:
-        return _call("POST", "/stories", files={"file": (p.name, f)})
-
-
-@mcp.tool(annotations=DESTRUCTIVE)
-def delete_post(shortcode: Shortcode) -> dict:
-    """Delete one of YOUR OWN posts, reels or stories for good, the same as "Delete" in its menu on Instagram.
-    PERMANENT: likes, comments and the post itself are gone and can't be restored through the API. Only works on the
-    signed-in account's posts; anyone else's is refused. Name the post to the user and get a clear yes first.
-    Returns {"ok": true, "deleted": true, "code"}."""
-    return _call("DELETE", f"/media/{shortcode}")
+def delete(kind: Annotated[Literal["post", "comment", "message"], Field(
+               description="'post' = one of your own posts, reels or stories; 'comment' = one of your comments (or a "
+                           "comment on your own post); 'message' = unsend one of your own DMs.")],
+           shortcode: Annotated[str | None, Field(
+               description="For kind 'post' and 'comment': the post's shortcode (the `code` field in results, or the "
+                           "part after /p/ or /reel/ in its URL).")] = None,
+           comment_pk: Annotated[str | None, Field(
+               description="For kind 'comment' only: the comment's pk, from comment_on_post or get_comments.")] = None,
+           thread_id: Annotated[str | None, Field(
+               description="For kind 'message' only: the chat's thread_fbid.")] = None,
+           message_id: Annotated[str | None, Field(
+               description="For kind 'message' only: the message's `id` from read_messages or send_message.")] = None) -> dict:
+    """Delete a post, a comment OR a message of yours for good: this one tool does all three, chosen with `kind`.
+    PERMANENT in every case and can't be restored through the API, so name the exact item to the user and get a
+    clear yes first.
+    kind='post' needs shortcode: removes your own post, reel or story with its likes and comments; anyone else's is
+    refused.
+    kind='comment' needs shortcode and comment_pk.
+    kind='message' needs thread_id and message_id: unsends your own DM, so it disappears for everyone in the chat;
+    other people's messages can't be unsent.
+    Returns {"ok": true, ...}."""
+    def need(**values):
+        missing = [name for name, value in values.items() if not value]
+        if missing:
+            raise RuntimeError(f"delete kind='{kind}' needs: {', '.join(missing)}.")
+    if kind == "post":
+        need(shortcode=shortcode)
+        return _call("DELETE", f"/media/{shortcode}")
+    if kind == "comment":
+        need(shortcode=shortcode, comment_pk=comment_pk)
+        return _call("DELETE", f"/media/{shortcode}/comments/{comment_pk}")
+    need(thread_id=thread_id, message_id=message_id)
+    return _call("DELETE", f"/threads/{thread_id}/messages/{message_id}")
 
 
 @mcp.tool(annotations=READ)
@@ -531,19 +543,24 @@ def get_my_account() -> dict:
 
 @mcp.tool(annotations=IDEMPOTENT)
 def update_profile(biography: Annotated[str | None, Field(description="New bio text (max 150 characters); omit to keep it.")] = None,
-                   first_name: Annotated[str | None, Field(description="New display name; omit to keep it.")] = None) -> dict:
-    """Change your bio and/or display name; fields you leave out stay as they are. Changes are public immediately.
-    Returns {"ok": true} plus the new values. Tip: read get_my_account first so you can restore the old text if asked."""
-    return _call("PATCH", "/account", json_body={"biography": biography, "first_name": first_name})
-
-
-@mcp.tool(annotations=IDEMPOTENT)
-def set_profile_photo(path: Annotated[str, Field(description="Path of a JPEG or PNG on this machine; it's centre-cropped to a square.")]) -> dict:
-    """Replace your profile photo with an image file. Visible to everyone immediately; the old photo isn't kept, so
-    make sure the user has a copy. Returns a confirmation from Instagram."""
-    p = _file(path)
-    with open(p, "rb") as f:
-        return _call("PUT", "/account/photo", files={"file": (p.name, f)})
+                   first_name: Annotated[str | None, Field(description="New display name; omit to keep it.")] = None,
+                   photo_path: Annotated[str | None, Field(
+                       description="Path of a JPEG or PNG on this machine to use as the new profile photo (centre-cropped "
+                                   "to a square); omit to keep the current photo.")] = None) -> dict:
+    """Change your bio, display name and/or profile photo: this one tool does all three. Fields you leave out stay
+    as they are. Changes are public immediately. The old profile photo isn't kept, so make sure the user has a copy.
+    Returns {"ok": true} plus the new values (and "photo" when a photo was set). Tip: read get_my_account first so
+    you can restore the old text if asked."""
+    if biography is None and first_name is None and not photo_path:
+        raise RuntimeError("Give biography, first_name or photo_path.")
+    out = {}
+    if biography is not None or first_name is not None:
+        out = _call("PATCH", "/account", json_body={"biography": biography, "first_name": first_name})
+    if photo_path:
+        p = _file(photo_path)
+        with open(p, "rb") as f:
+            out = {**out, "photo": _call("PUT", "/account/photo", files={"file": (p.name, f)})}
+    return out
 
 
 def main():

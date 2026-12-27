@@ -151,19 +151,26 @@ npx skills add cprite/open-instagram-api                                     # a
 
 ### MCP server
 
-37 tools for MCP apps (Claude Desktop, Claude Code, Cursor and others): chats and messages, waiting for new DMs in
+27 tools for MCP apps (Claude Desktop, Claude Code, Cursor and others): chats and messages, waiting for new DMs in
 realtime, profiles, posts, comments, likes, follows, blocking, sharing, and publishing photos, carousels, reels and
 stories (and deleting them). Tools that can't be undone are marked as destructive, so the app asks before using them.
 
-Some tools work in both directions through a switch, so there is no separate "undo" tool for them:
+The tool list is kept short on purpose: related jobs share one tool, chosen with a parameter.
 
-| Tool | Default | With the switch |
+| Tool | What it covers | How to choose |
 |---|---|---|
-| `follow_user` | follow | `unfollow=true` unfollows, or cancels a pending request |
-| `block_user` | block | `unblock=true` removes the block |
-| `like_post` | like | `unlike=true` removes the like |
-| `save_post` | save | `unsave=true` removes it from saved |
-| `react_to_message` | add a reaction | `remove=true` takes it off |
+| `publish` | photo post, carousel, reel, story | `kind`: `post`, `reel` or `story` |
+| `delete` | your post/reel/story, your comment, your DM (unsend) | `kind`: `post`, `comment` or `message` |
+| `get_user_media` | a user's posts, reels or live stories | `kind`: `posts`, `reels` or `stories` |
+| `send_message` | text, photo, or both | `text` and/or `photo_path` |
+| `list_threads` | all chats, or only those waiting for your reply | `unread_only=true` |
+| `get_new_messages` | check for new DMs, or wait for the next one | `wait_seconds` (0 = check now) |
+| `update_profile` | bio, display name, profile photo | `biography`, `first_name`, `photo_path` |
+| `follow_user` | follow, unfollow | `unfollow=true` |
+| `block_user` | block, unblock | `unblock=true` |
+| `like_post` | like, unlike | `unlike=true` |
+| `save_post` | save, unsave | `unsave=true` |
+| `react_to_message` | add or remove a reaction | `remove=true` |
 
 Two commands, nothing to clone (needs [uv](https://docs.astral.sh/uv/); the package is
 [on PyPI](https://pypi.org/project/open-instagram-api/)):
