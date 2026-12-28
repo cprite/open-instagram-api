@@ -129,13 +129,9 @@ and reconnects by itself.
 accepts these from its own website code or app, not from a script. See [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
 **Limitation: other people's follower lists are incomplete.** A complete list of followers or following is only
-available for the account you are logged in as. For anyone else's account, Instagram re-orders the list on every
-request and hands out pages by position, so entries move between pages while you read: some accounts come back
-twice and others never appear. In a test on an account with 220 followers, paging to the end from another account
-returned about 180 to 200 of them, while the owner's own session returned all 220. This is how instagram.com itself
-behaves (the site hides the repeats); it is not something the API can correct. So don't use someone else's list to
-decide who unfollowed them: an account missing from the list may simply have been skipped. Pages hold at most 25
-entries whatever `count` you ask for.
+available for your own account. For anyone else, Instagram reshuffles the list between pages, so some accounts
+repeat and others never appear (about 180 to 200 of 220 in a test). instagram.com behaves the same way. Pages hold
+at most 25 entries.
 
 Checking **one specific account** is reliable, for any public account: `GET /users/{username}/followers?search=<name>`
 (the search box of Instagram's follower dialog) returns that account if it is in the list and nothing if it is not.
