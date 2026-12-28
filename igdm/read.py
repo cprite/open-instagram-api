@@ -198,9 +198,11 @@ class ReadMixin:
                            "latest_reel_media": t.get("latest_reel_media"), "seen": t.get("seen"),
                            "has_besties_media": t.get("has_besties_media")} for t in tray]}
 
-    def _friendships(self, kind: str, user: str, cursor: str | None, count: int, raw: bool):
+    def _friendships(self, kind: str, user: str, cursor: str | None, count: int, raw: bool, query: str | None = None):
         uid = self.user_id(user)
         p = {"count": count, "search_surface": "follow_list_page"}
+        if query:                    # the search box of the website's follower dialog: an exact membership test
+            p["query"] = query
         if cursor:
             p["max_id"] = cursor
         j = self.rest("GET", f"friendships/{uid}/{kind}/", p)
@@ -212,11 +214,11 @@ class ReadMixin:
                 "limited": bool(j.get("should_limit_list_of_followers") or j.get("should_limit_list_of_followings"))
                            and not j.get("next_max_id")}
 
-    def followers(self, user: str, cursor: str | None = None, count: int = 25, raw=False):
-        return self._friendships("followers", user, cursor, count, raw)
+    def followers(self, user: str, cursor: str | None = None, count: int = 25, raw=False, query: str | None = None):
+        return self._friendships("followers", user, cursor, count, raw, query)
 
-    def following(self, user: str, cursor: str | None = None, count: int = 25, raw=False):
-        return self._friendships("following", user, cursor, count, raw)
+    def following(self, user: str, cursor: str | None = None, count: int = 25, raw=False, query: str | None = None):
+        return self._friendships("following", user, cursor, count, raw, query)
 
     # ---------- media ----------
     def media_info(self, code: str, raw=False):

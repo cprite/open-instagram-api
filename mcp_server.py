@@ -336,12 +336,22 @@ def get_user_media(username: Username,
 def get_followers(username: Username,
                   which: Annotated[Literal["followers", "following"], Field(
                       description="'followers' = accounts that follow this user; 'following' = accounts this user follows.")] = "followers",
+                  search: Annotated[str | None, Field(
+                      description="Check ONE account: a username (or part of a name) to look for inside the list. Returns "
+                                  "only the matching accounts. Use this for 'does X follow Y?'.")] = None,
                   cursor: Cursor = None,
-                  count: Annotated[int, Field(description="Accounts per page, 1-100 (default 25).", ge=1, le=100)] = 25) -> dict:
-    """Page through a user's followers or the accounts they follow. Returns {"items": [{pk, username, full_name,
-    is_private, is_verified}], "next_cursor"}. Large lists need many pages; fetch slowly. Only for public accounts or
-    ones you follow. For just the totals use get_profile; for your relationship with one user use get_friendship."""
-    return _call("GET", f"/users/{username}/{which}", {"cursor": cursor, "count": max(1, min(count, 100))})
+                  count: Annotated[int, Field(description="Accounts per page. Instagram returns at most 25 whatever you ask.",
+                                              ge=1, le=25)] = 25) -> dict:
+    """List a user's followers (or the accounts they follow), OR check whether one specific account is among them.
+    Returns {"items": [{pk, username, full_name, is_private, is_verified}], "next_cursor"}. Only for public
+    accounts or ones you follow.
+    To check one account, pass `search` with its username: an exact match in `items` means it IS in the list, an
+    empty `items` means it is not. This is reliable for any account.
+    Paging the whole list is COMPLETE ONLY FOR YOUR OWN ACCOUNT. For anyone else Instagram reshuffles the list
+    between pages: some accounts repeat and others are skipped (expect roughly 80-90% of the real list). So never
+    conclude from a paged list of someone else's followers that an account unfollowed them; confirm each suspect
+    with `search` first. Totals: get_profile. Your own relationship with one user: get_friendship."""
+    return _call("GET", f"/users/{username}/{which}", {"cursor": cursor, "count": max(1, min(count, 25)), "search": search})
 
 
 @mcp.tool(annotations=READ)

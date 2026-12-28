@@ -137,6 +137,9 @@ behaves (the site hides the repeats); it is not something the API can correct. S
 decide who unfollowed them: an account missing from the list may simply have been skipped. Pages hold at most 25
 entries whatever `count` you ask for.
 
+Checking **one specific account** is reliable, for any public account: `GET /users/{username}/followers?search=<name>`
+(the search box of Instagram's follower dialog) returns that account if it is in the list and nothing if it is not.
+
 <sub>[↑ Back to top](#open-instagram-api)</sub>
 
 ## Staying up to date

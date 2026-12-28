@@ -118,6 +118,10 @@ def main():
             except RuntimeError:
                 pass
         assert len(calls) == before, "a wrong call reached the API"
+    seen = {}
+    m._call = lambda method, path, params=None, **kw: seen.update(path=path, params=params) or {"items": []}
+    m.get_followers("someone", search="friend", count=25)
+    assert seen == {"path": "/users/someone/followers", "params": {"cursor": None, "count": 25, "search": "friend"}}, seen
     print("merged tools: ok")
 
 

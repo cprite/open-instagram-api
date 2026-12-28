@@ -167,13 +167,15 @@ def user_stories(user: str, raw: bool = Raw):
 
 
 @app.get("/users/{user}/followers", dependencies=A)
-def user_followers(user: str, cursor: str | None = Cur, count: int = Query(25, ge=1, le=100), raw: bool = Raw):
-    return ig.followers(user, cursor, count, raw)
+def user_followers(user: str, cursor: str | None = Cur, count: int = Query(25, ge=1, le=100), raw: bool = Raw,
+                   search: str | None = Query(None, description="only accounts in the list matching this name")):
+    return ig.followers(user, cursor, count, raw, search)
 
 
 @app.get("/users/{user}/following", dependencies=A)
-def user_following(user: str, cursor: str | None = Cur, count: int = Query(25, ge=1, le=100), raw: bool = Raw):
-    return ig.following(user, cursor, count, raw)
+def user_following(user: str, cursor: str | None = Cur, count: int = Query(25, ge=1, le=100), raw: bool = Raw,
+                   search: str | None = Query(None, description="only accounts in the list matching this name")):
+    return ig.following(user, cursor, count, raw, search)
 
 
 @app.get("/highlights/{highlight_id}", dependencies=A)
