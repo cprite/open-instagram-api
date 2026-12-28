@@ -6,7 +6,7 @@ Most Instagram APIs, including Meta's own, need a Business or Creator account, a
 app. This one works with your **personal** account: log in on instagram.com, export the cookies, and the API can do
 what you can do on the website. It's self-hosted, free, and reverse-engineered from the Instagram website.
 
-**Quick links:** [Why not the official API?](#why-not-the-official-api) · [Setup](#setup) · [Endpoints](#endpoints) · [Realtime](#realtime) · [Staying up to date](#staying-up-to-date) · [AI agents](#use-it-from-an-ai-agent) · [MCP server](#mcp-server) · [Examples](#examples) · [License](#license)
+**Quick links:** [Why not the official API?](#why-not-the-official-api) · [Setup](#setup) · [Endpoints](#endpoints) · [Realtime](#realtime) · [Limitations](#limitations) · [Staying up to date](#staying-up-to-date) · [AI agents](#use-it-from-an-ai-agent) · [MCP server](#mcp-server) · [Examples](#examples) · [License](#license)
 
 ## Why not the official API?
 
@@ -71,7 +71,7 @@ GET    /users/{username}/reels               reels
 GET    /users/{username}/tagged              tagged posts
 GET    /users/{username}/stories             live stories
 GET    /users/{username}/highlights          highlights   ->  GET /highlights/{id}
-GET    /users/{username}/followers           followers (also /following); complete only for your own account, see Limitation below
+GET    /users/{username}/followers           followers (also /following); complete only for your own account, see Limitations
 GET    /users/{username}/friendship          follow status
 GET    /media/{shortcode}                    post or reel
 GET    /media/{shortcode}/comments           comments     ->  GET /comments/{pk}/replies
@@ -124,6 +124,10 @@ data: {"type": "message", "message": {"id": "...", "kind": "reel", "text": null,
 
 The server holds one connection to Instagram's own realtime gateway (the WebSocket instagram.com listens on)
 and reconnects by itself.
+
+<sub>[↑ Back to top](#open-instagram-api)</sub>
+
+## Limitations
 
 **Not supported:** restricting, video stories, highlights, and editing or muting messages. Instagram only
 accepts these from its own website code or app, not from a script. See [docs/PROTOCOL.md](docs/PROTOCOL.md).
