@@ -19,7 +19,7 @@ posts and the messages your business receives.
 | Account type | Business or Creator only | any account, including personal |
 | Setup | Meta developer app, Facebook Page or Instagram login, App Review | export cookies, run `server.py` |
 | Your DMs | only business inboxes | yes, with realtime (~0.5 s) |
-| Other people's profiles and posts | basic data of other Business/Creator accounts only | any public account, plus stories, followers, likers |
+| Other people's profiles and posts | basic data of other Business/Creator accounts only | any public account, plus stories, likers and (partial) followers |
 | Like, follow, save, block | no | yes |
 | Comment | on your own posts | on any post you can see |
 | Publish | photos, carousels, reels and stories, after App Review | photos, carousels, reels and photo stories; delete them again |
@@ -71,7 +71,7 @@ GET    /users/{username}/reels               reels
 GET    /users/{username}/tagged              tagged posts
 GET    /users/{username}/stories             live stories
 GET    /users/{username}/highlights          highlights   ->  GET /highlights/{id}
-GET    /users/{username}/followers           followers (also /following)
+GET    /users/{username}/followers           followers (also /following); complete only for your own account, see Limitation below
 GET    /users/{username}/friendship          follow status
 GET    /media/{shortcode}                    post or reel
 GET    /media/{shortcode}/comments           comments     ->  GET /comments/{pk}/replies
@@ -127,6 +127,15 @@ and reconnects by itself.
 
 **Not supported:** restricting, video stories, highlights, and editing or muting messages. Instagram only
 accepts these from its own website code or app, not from a script. See [docs/PROTOCOL.md](docs/PROTOCOL.md).
+
+**Limitation: other people's follower lists are incomplete.** A complete list of followers or following is only
+available for the account you are logged in as. For anyone else's account, Instagram re-orders the list on every
+request and hands out pages by position, so entries move between pages while you read: some accounts come back
+twice and others never appear. In a test on an account with 220 followers, paging to the end from another account
+returned about 180 to 200 of them, while the owner's own session returned all 220. This is how instagram.com itself
+behaves (the site hides the repeats); it is not something the API can correct. So don't use someone else's list to
+decide who unfollowed them: an account missing from the list may simply have been skipped. Pages hold at most 25
+entries whatever `count` you ask for.
 
 <sub>[↑ Back to top](#open-instagram-api)</sub>
 
