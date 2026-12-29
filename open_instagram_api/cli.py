@@ -7,6 +7,9 @@
     open-instagram-mcp                       the same, as its own command
 
 Your files (cookies.json, api_token, state) live in ~/.open-instagram-api, or in IGDM_HOME if set.
+
+A program that starts the API itself can keep the login out of that folder: with IGDM_COOKIES_STDIN=1 the API reads
+the cookies as one JSON line from stdin, keeps them in memory only, and exits when the pipe is closed.
 """
 import json
 import os
@@ -85,7 +88,7 @@ def import_cookies(src):
 
 def serve():
     h = _env()
-    if not (h / "cookies.json").exists():
+    if os.environ.get("IGDM_COOKIES_STDIN") != "1" and not (h / "cookies.json").exists():
         sys.exit(f"No cookies yet: run `open-instagram-api import-cookies <file>` first (stored in {h}).")
     import uvicorn
     from open_instagram_api import server

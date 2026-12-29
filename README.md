@@ -206,6 +206,10 @@ For Claude Desktop, Cursor and other apps, add this to the MCP config:
 The MCP server starts the HTTP API by itself on first use and stops it when it exits. Your cookies, token and state
 are kept in `~/.open-instagram-api` (or `IGDM_HOME`). `open-instagram-api` on its own runs just the HTTP API.
 
+A program that starts the API itself can keep the login out of that folder: with `IGDM_COOKIES_STDIN=1` the API reads
+the cookies as one JSON line from stdin, keeps them in memory only and exits when the pipe closes. The
+[OpenClaw Instagram channel](https://github.com/cprite/openclaw-instagram) uses this to share one stored login.
+
 From a git checkout it works as before: run `python3 server.py`, then point the app at
 `python3 /path/to/open-instagram-api/mcp_server.py` (`pip install -r requirements-mcp.txt` first).
 `IGDM_API` and `IGDM_TOKEN` override the address and token; `IGDM_AUTOSTART=0` turns off starting the API.

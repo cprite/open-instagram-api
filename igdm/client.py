@@ -11,6 +11,7 @@ import json
 import os
 import random
 import re
+import sys
 import threading
 import time
 import uuid
@@ -36,6 +37,30 @@ OPS = [
 ]
 WRITE_MIN_INTERVAL = 2.5   # seconds between write calls (ban-risk hygiene)
 TOKEN_TTL = 30 * 60        # re-scrape page tokens every 30 min
+
+
+
+def _load_cookies():
+    """The account's cookies and whether they live in cookies.json.
+
+    With IGDM_COOKIES_STDIN=1 the program that starts this one writes the cookies as one JSON line to stdin
+    (a cookie export list, or {"name": "value"}). They are then kept in memory only: nothing is written back,
+    and this process exits when that program closes the pipe or dies."""
+    if os.environ.get("IGDM_COOKIES_STDIN") != "1":
+        return json.loads(COOKIES.read_text()), True
+    data = json.loads(sys.stdin.readline() or "null")
+    if isinstance(data, dict):
+        data = data["cookies"] if isinstance(data.get("cookies"), list) else [
+            {"name": k, "value": v} for k, v in data.items() if isinstance(v, str)]
+    if not isinstance(data, list) or not any(c.get("name") == "sessionid" for c in data):
+        raise SystemExit('IGDM_COOKIES_STDIN=1: expected the instagram.com cookies (with "sessionid") as one JSON line on stdin')
+
+    def _exit_with_parent():
+        while sys.stdin.read(4096):
+            pass
+        os._exit(0)
+    threading.Thread(target=_exit_with_parent, daemon=True).start()
+    return data, False
 
 
 class IGError(Exception):
@@ -69,7 +94,7 @@ class IGDirect:
         self.catalog = Catalog(CATALOG)
         self.s = requests.Session()
         self.s.headers.update({"User-Agent": UA, "Accept-Language": "en-GB,en;q=0.9"})
-        self._raw_cookies = json.loads(COOKIES.read_text())
+        self._raw_cookies, self._cookies_on_disk = _load_cookies()
         for c in self._raw_cookies:
             if c["name"] == "rur":   # escaped value confuses requests; server re-issues it
                 continue
@@ -82,6 +107,8 @@ class IGDirect:
 
     def _persist_cookies(self):
         """Write rotated cookie values back into cookies.json (same export format)."""
+        if not self._cookies_on_disk:
+            return
         jar = {c.name: c.value for c in self.s.cookies if c.domain.endswith("instagram.com")}
         changed = False
         for c in self._raw_cookies:
